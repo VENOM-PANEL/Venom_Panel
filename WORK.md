@@ -383,3 +383,13 @@ the VPS (for example `54.252.207.25` for node 2).
 - `RemoteSftpAdapter` stat/list/put/get/mkdir/rename/delete/df all returned OK
 - frontend rebuilt; bundle contains per-instance `node_host`
 - helper files and agent are served live from `/downloads/venom/*`
+
+---
+
+## 10. Agent CLI arguments were ignored (2026-12-16)
+
+`agent.py update` opened the interactive menu instead of running the update.
+`main()` was called without arguments, so its `if not argv and stdin.isatty()`
+branch always won even when `update` was present in `sys.argv`. Fixed by
+passing `sys.argv[1:]` explicitly from `__main__`. This affected every
+non-interactive agent command on a TTY.
