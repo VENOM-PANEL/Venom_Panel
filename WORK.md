@@ -393,3 +393,15 @@ the VPS (for example `54.252.207.25` for node 2).
 branch always won even when `update` was present in `sys.argv`. Fixed by
 passing `sys.argv[1:]` explicitly from `__main__`. This affected every
 non-interactive agent command on a TTY.
+
+---
+
+## 11. One-word agent updater (2026-12-16)
+
+A remote node had the new helper (verified `/api/vps/health` and
+`/api/vps/guest/exec`) but still the old nginx template, so
+`/console-ws` reached Wings and returned 401. Terminals that mangle commands
+with spaces or long lines could not run `agent.py update`. Added
+`GET /u` serving `scripts/agent-update.sh`, which re-downloads the agent and
+runs the update locally. On the node: `{curl,-fsSL,http://32.236.84.125/u,-ou}`,
+`{chmod,+x,u}`, `./u`.
