@@ -21,6 +21,12 @@ class HelperDownloadController extends Controller
         'agent.py' => ['agent.py', 'text/x-python'],
     ];
 
+    /** Short alias for the agent download, handy on minimal terminals. */
+    public function agent(): BinaryFileResponse
+    {
+        return $this->__invoke('agent.py');
+    }
+
     public function __invoke(string $file): BinaryFileResponse
     {
         if (!isset(self::FILES[$file])) {

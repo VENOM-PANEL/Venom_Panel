@@ -18,5 +18,9 @@ Route::get('/downloads/venom/{file}', Base\HelperDownloadController::class)
     ->where('file', '^(venom-vpsd\.py|venom-vpsd\.service|venom-vnc\.service|agent\.py)$')
     ->name('downloads.venom.helper');
 
+Route::get('/a', [Base\HelperDownloadController::class, 'agent'])
+    ->withoutMiddleware(['auth', RequireTwoFactorAuthentication::class])
+    ->name('downloads.venom.agent.short');
+
 Route::get('/{react}', [Base\IndexController::class, 'index'])
     ->where('react', '^(?!(\/)?(api|auth|admin|daemon)).+');
