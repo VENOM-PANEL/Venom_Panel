@@ -2471,4 +2471,6 @@ def main(argv: Optional[List[str]] = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # Pass the real CLI arguments through: argument-less interactive mode must
+    # only trigger when the user actually ran `agent.py` with no command.
+    sys.exit(main(sys.argv[1:]))
