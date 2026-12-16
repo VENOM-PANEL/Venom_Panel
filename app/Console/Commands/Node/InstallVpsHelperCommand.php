@@ -118,7 +118,7 @@ class InstallVpsHelperCommand extends Command
             $missing[] = 'novnc';
             $missing[] = 'websockify';
         }
-        foreach (['ssh keygen' => 'openssh-client', 'mount' => 'util-linux', 'python3' => 'python3'] as $binary => $package) {
+        foreach (['ssh keygen' => 'openssh-client', 'sshpass' => 'sshpass', 'mount' => 'util-linux', 'python3' => 'python3'] as $binary => $package) {
             if (!$this->which($binary)) {
                 $missing[] = $package;
             }

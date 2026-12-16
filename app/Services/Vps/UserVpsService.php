@@ -168,7 +168,7 @@ class UserVpsService
         return $this->backend($nodeId);
     }
 
-    private function backendForUuid(string $uuid): RealVpsService
+    public function backendForUuid(string $uuid): RealVpsService
     {
         $row = VpsInstance::query()->where('uuid', $uuid)->first();
 
@@ -307,6 +307,21 @@ class UserVpsService
     /**
      * @return array<int, array>
      */
+    /** The address users should connect to for a VM on this node. */
+    public function nodeHost(?int $nodeId): string
+    {
+        $node = $nodeId ? Node::query()->find($nodeId) : null;
+
+        return (string) ($node?->fqdn ?: request()->getHost());
+    }
+
+    public function nodeHostForUuid(string $uuid): string
+    {
+        $row = VpsInstance::query()->where('uuid', $uuid)->first();
+
+        return $this->nodeHost($row?->node_id ? (int) $row->node_id : null);
+    }
+
     public function instances(User $user, bool $onlyOwn = false): array
     {
         $query = VpsInstance::query()->with('user')->orderByDesc('id');
@@ -370,6 +385,7 @@ class UserVpsService
                 $queue = $row->operation ? $backend->queuePosition($row->operation) : ['position' => null, 'total' => 0];
                 $result[] = [
                     'uuid' => $row->uuid,
+                    'node_host' => $this->nodeHost($row->node_id ? (int) $row->node_id : null),
                     'name' => $row->name,
                     'hostname' => $row->hostname,
                     'ssh_username' => $row->ssh_username ?: 'venom',
@@ -393,6 +409,7 @@ class UserVpsService
                 continue;
             }
 
+            $instance['node_host'] = $this->nodeHost($row->node_id ? (int) $row->node_id : null);
             $instance['owner'] = $row->user?->username;
             $instance['name'] = $row->name;
             $instance['hostname'] = $row->hostname ?: ($instance['hostname'] ?? null);

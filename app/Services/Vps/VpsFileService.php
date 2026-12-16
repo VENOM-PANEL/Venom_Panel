@@ -176,7 +176,7 @@ class VpsFileService
         return ['path' => $temp, 'name' => $name, 'size' => $size];
     }
 
-    private function connect(User $user, string $uuid): SFTP
+    private function connect(User $user, string $uuid): SFTP|RemoteSftpAdapter
     {
         return $this->guest->sftp($user, $uuid);
     }

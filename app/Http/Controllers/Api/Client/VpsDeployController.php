@@ -95,7 +95,7 @@ class VpsDeployController extends ClientApiController
 
             return new JsonResponse([
                 'instance' => $this->vps->instance($request->user(), $uuid),
-                'node_host' => $request->getHost(),
+                'node_host' => $this->vps->nodeHostForUuid($uuid),
                 'images' => $catalog['images'],
             ]);
         } catch (\InvalidArgumentException $exception) {
@@ -178,6 +178,8 @@ class VpsDeployController extends ClientApiController
         } catch (\RuntimeException $exception) {
             return new JsonResponse(['error' => $exception->getMessage()], 502);
         }
+
+        $credentials['host'] = $this->vps->nodeHostForUuid($uuid);
 
         return new JsonResponse($credentials);
     }

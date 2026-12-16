@@ -19,8 +19,18 @@ class VpsGuestService
     {
     }
 
-    public function sftp(User $user, string $uuid): SFTP
+    public function sftp(User $user, string $uuid): SFTP|RemoteSftpAdapter
     {
+        if ($this->vps->isRemote($uuid)) {
+            $backend = $this->vps->backendForUuid($uuid);
+            $caps = $backend->capabilities();
+            if (($caps['available'] ?? false) !== true) {
+                throw new \RuntimeException('The node console API is offline. Check the node status.');
+            }
+
+            return new RemoteSftpAdapter($backend, $uuid);
+        }
+
         $credentials = $this->credentials($user, $uuid);
 
         $sftp = new SFTP('127.0.0.1', (int) $credentials['ssh_port'], 12);
@@ -50,12 +60,20 @@ class VpsGuestService
             throw new \InvalidArgumentException('That command contains an invalid character.');
         }
 
-        $ssh = $this->ssh($this->credentials($user, $uuid));
-
         $started = microtime(true);
-        $output = $ssh->exec('cd "$HOME" 2>/dev/null; ' . $command . ' 2>&1');
+        if ($this->vps->isRemote($uuid)) {
+            $result = $this->vps->backendForUuid($uuid)->guestExec(
+                $uuid,
+                'cd "$HOME" 2>/dev/null; ' . $command . ' 2>&1'
+            );
+            $output = $result['output'];
+            $exit = $result['exit_code'];
+        } else {
+            $ssh = $this->ssh($this->credentials($user, $uuid));
+            $output = $ssh->exec('cd "$HOME" 2>/dev/null; ' . $command . ' 2>&1');
+            $exit = $ssh->getExitStatus();
+        }
         $duration = (int) round((microtime(true) - $started) * 1000);
-        $exit = $ssh->getExitStatus();
 
         if ($output === false || $output === null) {
             $output = '';

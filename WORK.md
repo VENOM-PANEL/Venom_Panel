@@ -343,3 +343,43 @@ Verified by running `sudo php artisan venom:vps:install-helper` (helper v2.0.2
 reinstalled, active) and then creating a real VPS on node 2: operation reached
 `done/ok`, QEMU instance `Node2Test` is `running` with SSH/serial/VNC ports,
 and the panel lists it under the user's instances.
+
+---
+
+## 9. Console, file manager and credentials host (2026-12-16)
+
+Reported: the VPS console would not connect, the file manager refused remote
+nodes, and credentials showed the panel IP instead of the node that owns the
+VM. Fixes:
+
+### 9.1 Remote console route was missing
+
+`agent.py` put every path except `/api/vps/*` and `/health` on the public node
+port into Wings. Browser requests to `/console-ws` therefore reached Wings,
+which answered 401 instead of the helper's websockify bridge. The unified-port
+nginx template now proxies `/console-ws` and `/vnc-ws` to the loopback helper
+on `127.0.0.1:8787`. `agent.py update` now also refreshes that nginx template,
+the helper files and `sshpass`, so one command repairs an existing node.
+
+### 9.2 Remote file manager and in-guest commands
+
+The guest SSH port is bound to the node's own loopback, so the panel cannot
+open SFTP directly. The helper gained `/api/vps/guest/exec`, `/guest/read` and
+`/guest/write` endpoints backed by `sshpass + ssh` on the node. A new
+`RemoteSftpAdapter` mirrors the SFTP methods used by `VpsFileService`; remote
+VMs now support listing, upload, download, mkdir, rename and delete. Remote
+in-guest command execution uses the same node API.
+
+### 9.3 Node-correct host in credentials and UI
+
+`node_host` is now derived from the owning node's `fqdn` per instance, not the
+incoming panel request host. The credentials endpoint adds a `host` field, so
+SSH/RDP commands and the connection endpoint show the node that actually runs
+the VPS (for example `54.252.207.25` for node 2).
+
+### 9.4 Verification
+
+- helper `guest/exec` ran `echo hello-from-guest` in a real QEMU guest
+- `RemoteSftpAdapter` stat/list/put/get/mkdir/rename/delete/df all returned OK
+- frontend rebuilt; bundle contains per-instance `node_host`
+- helper files and agent are served live from `/downloads/venom/*`

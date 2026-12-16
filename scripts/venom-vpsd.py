@@ -15,12 +15,14 @@ with validated arguments. Each VM gets an overlay qcow2 disk, a cloud-init seed
 
 from __future__ import annotations
 
+import base64
 import json
 import hashlib
 import os
 import re
 import secrets
 import select
+import shlex
 import shutil
 import signal
 import socket
@@ -615,6 +617,75 @@ def instance_credentials(instance_uuid: str) -> dict:
         "rdp_port": config.get("rdp_port"),
         "os": config.get("os", "linux"),
     }
+
+
+def guest_exec(instance_uuid: str, command: str) -> dict:
+    """Run one shell command inside a Linux guest on the node itself.
+
+    The guest SSH port is host-forwarded to the node's loopback interface, so
+    only the node can reach it. The panel uses this endpoint for its in-guest
+    command runner and SFTP file manager on remote nodes.
+    """
+    creds = instance_credentials(instance_uuid)
+    password = str(creds.get("password") or "")
+    username = str(creds.get("username") or "venom")
+    port = int(creds.get("ssh_port") or 0)
+    if not password or port <= 0:
+        raise RuntimeError("Guest SSH credentials are not available yet.")
+    result = run(_ssh_command(instance_uuid, command), timeout=90)
+    stdout = (result.stdout or "")[:262144]
+    stderr = (result.stderr or "")[:262144]
+    return {
+        "output": (stdout + stderr)[:262144],
+        "stdout": stdout,
+        "stderr": stderr,
+        "exit_code": result.returncode,
+    }
+
+
+def _ssh_command(instance_uuid: str, command: str) -> list[str]:
+    creds = instance_credentials(instance_uuid)
+    password = str(creds.get("password") or "")
+    username = str(creds.get("username") or "venom")
+    port = int(creds.get("ssh_port") or 0)
+    if not password or port <= 0:
+        raise RuntimeError("Guest SSH credentials are not available yet.")
+    sshpass = shutil.which("sshpass")
+    if not sshpass:
+        raise RuntimeError("sshpass is not installed on this node. Run the Venom agent update.")
+    return [
+        sshpass, "-p", password, "ssh", "-p", str(port),
+        "-o", "StrictHostKeyChecking=no",
+        "-o", "UserKnownHostsFile=/dev/null",
+        "-o", "ConnectTimeout=12",
+        "-o", "LogLevel=ERROR",
+        f"{username}@127.0.0.1", command,
+    ]
+
+
+def guest_read(instance_uuid: str, path: str) -> str:
+    """Return a guest file as base64 so the panel can stream a download."""
+    result = subprocess.run(
+        _ssh_command(instance_uuid, f"cat -- {shlex.quote(path)}"),
+        capture_output=True, timeout=120,
+    )
+    if result.returncode != 0:
+        raise RuntimeError((result.stderr or result.stdout or b"").decode("utf-8", "replace")[:300] or "Could not read that file.")
+    return base64.b64encode(result.stdout).decode("ascii")
+
+
+def guest_write(instance_uuid: str, path: str, content_b64: str) -> None:
+    """Write a guest file from base64 content supplied by the panel."""
+    try:
+        payload = base64.b64decode(content_b64, validate=True)
+    except (ValueError, TypeError):
+        raise RuntimeError("Invalid file content.")
+    result = subprocess.run(
+        _ssh_command(instance_uuid, f"cat > {shlex.quote(path)}"),
+        input=payload, capture_output=True, timeout=120,
+    )
+    if result.returncode != 0:
+        raise RuntimeError((result.stderr or result.stdout or b"").decode("utf-8", "replace")[:300] or "Could not write that file.")
 
 
 def backups_dir(directory: Path) -> Path:
@@ -2602,6 +2673,32 @@ class NodeApiHandler(BaseHTTPRequestHandler):
                 return
             if path in {"/cancel", "/api/vps/cancel"}:
                 self._send(200, {"ok": True, "cancelled": api_cancel(str(data.get("operation") or ""))})
+                return
+            if path in {"/guest/exec", "/api/vps/guest/exec"}:
+                uuid = str(data.get("uuid") or "").strip().lower()
+                if not UUID_RE.match(uuid):
+                    raise ValueError("invalid instance uuid")
+                command = str(data.get("command") or "")
+                if not command.strip():
+                    raise ValueError("command is required")
+                if len(command) > 8000:
+                    raise ValueError("command is too long")
+                self._send(200, {"ok": True, "result": guest_exec(uuid, command)})
+                return
+            if path in {"/guest/read", "/api/vps/guest/read"}:
+                uuid = str(data.get("uuid") or "").strip().lower()
+                target = str(data.get("path") or "")
+                if not UUID_RE.match(uuid) or not target.startswith("/"):
+                    raise ValueError("invalid guest file request")
+                self._send(200, {"ok": True, "result": {"content": guest_read(uuid, target)}})
+                return
+            if path in {"/guest/write", "/api/vps/guest/write"}:
+                uuid = str(data.get("uuid") or "").strip().lower()
+                target = str(data.get("path") or "")
+                if not UUID_RE.match(uuid) or not target.startswith("/"):
+                    raise ValueError("invalid guest file request")
+                guest_write(uuid, target, str(data.get("content") or ""))
+                self._send(200, {"ok": True, "result": {"path": target}})
                 return
             if path in {"/console-ticket", "/api/vps/console-ticket"}:
                 uuid = str(data.get("uuid") or "").strip().lower()

@@ -61,6 +61,7 @@ export interface VpsQuota {
 
 export interface VpsInstance {
     uuid: string;
+    node_host?: string;
     name: string;
     hostname: string | null;
     ssh_username?: string;
@@ -157,6 +158,7 @@ export interface VpsListing {
 
 export interface VpsCredentials {
     uuid: string;
+    host?: string;
     username: string;
     password: string;
     vnc_password: string;

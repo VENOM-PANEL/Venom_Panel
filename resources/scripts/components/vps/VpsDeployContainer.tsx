@@ -548,7 +548,7 @@ export default () => {
                         setCredentials({
                             name: label.name,
                             os: label.os,
-                            host: data?.node_host || window.location.hostname,
+                            host: node?.fqdn || data?.node_host || window.location.hostname,
                             username: label.username || 'venom',
                             port: typeof result.ssh_port === 'number' ? result.ssh_port : null,
                             password: generated,
@@ -666,7 +666,7 @@ export default () => {
     };
 
     const consoleInstance = data?.instances.find((item) => item.uuid === consoleUuid);
-    const nodeHost = data?.node_host || window.location.hostname;
+    const nodeHost = consoleInstance?.node_host || data?.node_host || window.location.hostname;
     const quota = data?.quota;
     const memoryPercent = quota ? Math.min(100, Math.round((quota.used_memory_mb / quota.max_memory_mb) * 100)) : 0;
     const diskPercent = quota ? Math.min(100, Math.round((quota.used_disk_gb / quota.max_disk_gb) * 100)) : 0;
@@ -1254,10 +1254,10 @@ export default () => {
                                 const endpoint =
                                     instance.os === 'windows'
                                         ? instance.rdp_port
-                                            ? `${nodeHost}:${instance.rdp_port}`
+                                            ? `${instance.node_host || nodeHost}:${instance.rdp_port}`
                                             : 'RDP starting…'
                                         : instance.ssh_port
-                                        ? `ssh ${instance.ssh_username || 'venom'}@${nodeHost} -p ${instance.ssh_port}`
+                                        ? `ssh ${instance.ssh_username || 'venom'}@${instance.node_host || nodeHost} -p ${instance.ssh_port}`
                                         : 'SSH starting…';
                                 const working = actionBusy?.startsWith(instance.uuid);
                                 const locked = instance.state === 'provisioning' || instance.state === 'destroying';

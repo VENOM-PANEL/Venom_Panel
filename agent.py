@@ -795,6 +795,33 @@ def configure_unified_port(public_port: int) -> None:
     server_name _;
     client_max_body_size 1024m;
 
+    # VPS guest consoles (xterm.js serial and Windows VNC). The helper
+    # validates short-lived tickets and bridges them to node-loopback
+    # websockify; Wings must never see these paths.
+    location /console-ws {{
+        proxy_pass http://127.0.0.1:8787;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $venom_connection;
+        proxy_read_timeout 3600;
+        proxy_send_timeout 3600;
+        proxy_buffering off;
+    }}
+
+    location /vnc-ws {{
+        proxy_pass http://127.0.0.1:8787;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $venom_connection;
+        proxy_read_timeout 3600;
+        proxy_send_timeout 3600;
+        proxy_buffering off;
+    }}
+
     # Real VPS API - same public port as Wings.
     location /api/vps {{
         proxy_pass http://127.0.0.1:8787;
@@ -926,6 +953,8 @@ def vps_packages() -> List[str]:
             packages.append("websockify")
         if not have("ssh"):
             packages.append("openssh-client")
+        if not have("sshpass"):
+            packages.append("sshpass")
         if not have("mount"):
             packages.append("util-linux")
         return packages
@@ -936,6 +965,8 @@ def vps_packages() -> List[str]:
             packages.append("novnc")
         if not have("websockify"):
             packages.append("python3-websockify")
+        if not have("sshpass"):
+            packages.append("sshpass")
         return packages
 
     return []
@@ -1606,6 +1637,11 @@ def command_update(args: argparse.Namespace) -> int:
         say("Dry run: would download the latest Wings binary and restart the service.")
         return 0
     download_wings(args.wings_version, args.insecure, force=True)
+    if CONFIG_FILE.is_file():
+        # Refresh the single-port nginx template so VPS console routes and
+        # helper routes stay in sync with the current agent version.
+        _, _, configured_port = extract_token_from_config(CONFIG_FILE)
+        configure_unified_port(configured_port or DEFAULT_DAEMON_PORT)
     if systemd_available():
         run(["systemctl", "restart", "wings"], check=False)
         time.sleep(2)
@@ -1615,6 +1651,10 @@ def command_update(args: argparse.Namespace) -> int:
         else:
             warn("Wings did not report active; check: journalctl -u wings -n 50")
     _, _, port = extract_token_from_config(CONFIG_FILE)
+    if not args.no_vps:
+        state = load_state()
+        node_token, _, _ = extract_token_from_config(CONFIG_FILE)
+        install_vps_helper(state.get("panel_url"), args.insecure, node_token)
     health_check(port or DEFAULT_DAEMON_PORT)
     return 0
 

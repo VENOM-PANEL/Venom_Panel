@@ -503,6 +503,50 @@ class RealVpsService
     }
 
     /**
+     * Run a command inside a guest on the node that owns it.
+     *
+     * @return array{output: string, stdout: string, exit_code: int|null}
+     */
+    public function guestExec(string $uuid, string $command): array
+    {
+        $this->assertAvailable();
+        $response = $this->remoteCall('POST', '/guest/exec', [
+            'uuid' => $uuid,
+            'command' => $command,
+        ], 100.0);
+
+        $result = is_array($response['result'] ?? null) ? $response['result'] : [];
+
+        return [
+            'output' => (string) ($result['output'] ?? ''),
+            'stdout' => (string) ($result['stdout'] ?? $result['output'] ?? ''),
+            'exit_code' => is_int($result['exit_code'] ?? null) ? $result['exit_code'] : null,
+        ];
+    }
+
+    /** @return string base64-encoded guest file content */
+    public function guestRead(string $uuid, string $path): string
+    {
+        $this->assertAvailable();
+        $response = $this->remoteCall('POST', '/guest/read', [
+            'uuid' => $uuid,
+            'path' => $path,
+        ], 120.0);
+
+        return (string) (($response['result'] ?? [])['content'] ?? '');
+    }
+
+    public function guestWrite(string $uuid, string $path, string $contentBase64): void
+    {
+        $this->assertAvailable();
+        $this->remoteCall('POST', '/guest/write', [
+            'uuid' => $uuid,
+            'path' => $path,
+            'content' => $contentBase64,
+        ], 120.0);
+    }
+
+    /**
      * Ask a remote node for a single-use console ticket.
      *
      * @return array{token: string, mode: string, portal: int}

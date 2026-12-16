@@ -284,11 +284,11 @@ const CredentialsModal = ({
 }) => {
     const ssh =
         credentials.ssh_port && credentials.password
-            ? `ssh ${credentials.username}@${nodeHost} -p ${credentials.ssh_port}`
+            ? `ssh ${credentials.username}@${credentials.host || nodeHost} -p ${credentials.ssh_port}`
             : '';
     const vnc =
         credentials.vnc_port && credentials.ssh_port
-            ? `ssh -N -L 5900:127.0.0.1:${credentials.vnc_port} ${credentials.username}@${nodeHost} -p ${credentials.ssh_port}`
+            ? `ssh -N -L 5900:127.0.0.1:${credentials.vnc_port} ${credentials.username}@${credentials.host || nodeHost} -p ${credentials.ssh_port}`
             : '';
 
     return (
