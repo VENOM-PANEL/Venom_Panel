@@ -195,6 +195,22 @@
                                     <input type="text" name="daemonSFTP" class="form-control" value="{{ old('daemonSFTP', $node->daemonSFTP) }}"/>
                                 </div>
                             </div>
+                            <div class="form-group col-md-6">
+                                <label for="vps_api_port" class="control-label"><span class="label label-warning"><i class="fa fa-power-off"></i></span> VPS API Port</label>
+                                <div>
+                                    <input type="text" name="vps_api_port" class="form-control" value="{{ old('vps_api_port', $node->vps_api_port) }}"/>
+                                    <p class="text-muted"><small>Agent nodes use <code>8080</code>; a local helper on the panel host uses <code>8787</code>.</small></p>
+                                </div>
+                            </div>
+                            <div class="form-group col-md-6">
+                                <label for="vps_api_scheme" class="control-label">VPS API Scheme</label>
+                                <div>
+                                    <select name="vps_api_scheme" class="form-control">
+                                        <option value="http" @if (old('vps_api_scheme', $node->vps_api_scheme) === 'http') selected @endif>http</option>
+                                        <option value="https" @if (old('vps_api_scheme', $node->vps_api_scheme) === 'https') selected @endif>https</option>
+                                    </select>
+                                </div>
+                            </div>
                         </div>
                         <div class="row">
                             <div class="col-md-12">

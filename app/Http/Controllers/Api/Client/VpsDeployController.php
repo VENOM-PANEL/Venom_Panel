@@ -57,6 +57,10 @@ class VpsDeployController extends ClientApiController
 
     public function store(ClientApiRequest $request): JsonResponse
     {
+        if (!$this->vps->deployEnabled()) {
+            return new JsonResponse(['error' => 'VPS deployment is currently disabled by an administrator.'], 403);
+        }
+
         $data = $request->validate([
             'name' => 'required|string|max:64',
             'hostname' => 'nullable|string|max:64',

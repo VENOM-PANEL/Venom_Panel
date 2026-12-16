@@ -258,3 +258,68 @@ configured; wait for the user's push command/URL.
 | `scripts/venom-vpsd.service` | loopback helper service |
 | `setup.sh` | panel installer, all-in-one default, true panel-only mode |
 | `README.md` | installation and remote-node documentation |
+
+---
+
+## 7. Fresh-install + remote-node bug hunt (2026-12-16)
+
+A full wipe was performed and the panel was reinstalled by hand from
+`/home/ubuntu/venom_latest_v3.zip`. Each bug below was found during that
+manual run and fixed in source so a future fresh install does not repeat it.
+
+### 7.1 Missing Laravel runtime directories
+
+Symptom: `Please provide a valid cache path` during Composer post-autoload
+scripts. Cause: `storage/framework/{cache/data,sessions,views,testing}` were
+never tracked (`.gitignore` had `storage/framework/*`). Fix: placeholders are
+now tracked, and `setup.sh` creates all runtime directories before Composer.
+
+### 7.2 nginx reload on a stopped service
+
+Symptom: setup aborted at `Web server` with `nginx.service is not active,
+cannot reload`, so the queue worker and credentials file were never created.
+Fix: `setup.sh` uses `systemctl enable --now nginx` instead of `reload`.
+
+### 7.3 Stale generated bootstrap cache
+
+Symptom: panel returned HTTP 500 with `Class Clockwork\Support\Laravel\
+ClockworkServiceProvider not found`. Cause: committed `bootstrap/cache/
+packages.php` referenced a dev package absent from `--no-dev`. Fix: generated
+manifests are no longer tracked; Composer regenerates them.
+
+### 7.4 Remote node kept legacy VPS port
+
+Symptom: remote agent node `Japan` (`54.252.207.25`) had `vps_api_port=8787`,
+which is loopback-only behind the agent's nginx, so VPS deploy/status probes
+timed out and the node showed offline. Fixes:
+
+- `agent.py` now PATCHes `vps_api_port`/`vps_api_scheme` on the panel even when
+  an existing `--node-id` is used.
+- Admin node create/edit forms expose the VPS API port and scheme.
+- The affected node was repaired in the live database (`8787` -> `8080`).
+
+### 7.5 Guzzle dropped the `/api/vps` base path
+
+Symptom: capabilities returned `The node returned an invalid response` and
+the remote node stayed `offline` even though `curl :8080/api/vps/capabilities`
+worked. Cause: `remoteCall()` used a base URI ending in `/api/vps` with a
+leading-slash request path; Guzzle reset the path to `/capabilities` (Wings,
+404). Fix: base URI now ends with `/api/vps/` and request paths are ltrimmed.
+Verified: both nodes report `online=1`, `status=available`; remote
+`/instances` returns cleanly.
+
+### 7.6 Admin-controlled VPS deployment switch
+
+Admin -> Virtual Machines -> Catalogue now has a global **Enable/Disable
+deployments** switch stored at `settings::vps_deploy_enabled` (default on).
+The flag is returned by the client VPS catalogue, shown on the deploy page,
+and enforced server-side in `VpsDeployController::store()` (HTTP 403 when
+disabled). Existing VMs remain manageable. Per-user `allow_vps` still applies.
+
+### 7.7 Verification after fixes
+
+- `curl http://32.236.84.125/downloads/venom/agent.py` -> 200, agent 1.3.0
+- remote `:8080/api/vps/capabilities` with node token -> 200
+- catalogue: node 1 `online=1 available`, node 2 `online=1 available`
+- deploy switch off -> `deploy_enabled=false`, back on -> `true`
+- frontend rebuilt (`yarn build:production`), bundle contains `deploy_enabled`

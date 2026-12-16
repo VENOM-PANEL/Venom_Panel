@@ -39,6 +39,7 @@ Route::post('/vps/{uuid}/{action}', [Admin\VpsController::class, 'action'])
 
 Route::get('/vps/catalog', [Admin\VpsCatalogController::class, 'index'])->name('admin.vps.catalog');
 Route::get('/vps/catalog/data', [Admin\VpsCatalogController::class, 'data'])->name('admin.vps.catalog.data');
+Route::post('/vps/catalog/deploy-toggle', [Admin\VpsCatalogController::class, 'toggleDeploy'])->name('admin.vps.catalog.deploy-toggle');
 Route::post('/vps/catalog/plans', [Admin\VpsCatalogController::class, 'savePlan'])->name('admin.vps.catalog.plans.save');
 Route::delete('/vps/catalog/plans/{id}', [Admin\VpsCatalogController::class, 'deletePlan'])->whereNumber('id')->name('admin.vps.catalog.plans.delete');
 Route::post('/vps/catalog/images', [Admin\VpsCatalogController::class, 'saveImage'])->name('admin.vps.catalog.images.save');

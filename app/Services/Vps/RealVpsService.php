@@ -103,7 +103,7 @@ class RealVpsService
             : 'http';
         $port = (int) ($this->node->vps_api_port ?: 8787);
 
-        return sprintf('%s://%s:%d/api/vps', $scheme, $this->node->fqdn, $port);
+        return sprintf('%s://%s:%d/api/vps/', $scheme, $this->node->fqdn, $port);
     }
 
     /**
@@ -140,7 +140,10 @@ class RealVpsService
                 ],
             ]);
 
-            $response = $client->request($method, $path, [
+            // A leading slash in the request path makes Guzzle drop the
+            // /api/vps base path. That worked against the direct :8787 helper
+            // but breaks agent nodes where nginx proxies only /api/vps on :8080.
+            $response = $client->request($method, ltrim($path, '/'), [
                 'json' => $payload,
                 'http_errors' => false,
             ]);

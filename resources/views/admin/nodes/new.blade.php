@@ -152,6 +152,18 @@
                             <label for="pDaemonSFTP" class="form-label">Daemon SFTP Port</label>
                             <input type="text" name="daemonSFTP" class="form-control" id="pDaemonSFTP" value="2022" />
                         </div>
+                        <div class="form-group col-md-6">
+                            <label for="pVpsApiPort" class="form-label">VPS API Port</label>
+                            <input type="text" name="vps_api_port" class="form-control" id="pVpsApiPort" value="8080" />
+                            <p class="text-muted small">Use <code>8080</code> for agent-installed nodes (Wings + VPS on one port). Use <code>8787</code> only for a local helper installed directly on the panel host.</p>
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label for="pVpsApiScheme" class="form-label">VPS API Scheme</label>
+                            <select name="vps_api_scheme" class="form-control" id="pVpsApiScheme">
+                                <option value="http" selected>http</option>
+                                <option value="https">https</option>
+                            </select>
+                        </div>
                         <div class="col-md-12">
                             <p class="text-muted small">The daemon runs its own SFTP management container and does not use the SSHd process on the main physical server. <Strong>Do not use the same port that you have assigned for your physical server's SSH process.</strong> If you will be running the daemon behind CloudFlare&reg; you should set the daemon port to <code>8443</code> to allow websocket proxying over SSL.</p>
                         </div>

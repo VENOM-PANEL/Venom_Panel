@@ -66,6 +66,17 @@
         <div class="vc-hero-card {{ $kvm ? '' : 'warn' }}"><div class="vc-hero-label">Acceleration</div><div class="vc-hero-value">{{ strtoupper($capabilities['accel'] ?? 'unknown') }}</div><div class="vc-hero-sub">{{ $kvm ? 'hardware KVM' : 'software TCG (no /dev/kvm)' }}</div></div>
     </div>
 
+    <div class="vc-panel" style="margin-bottom:16px;">
+        <div class="vc-panel-head">
+            <h3>VPS deployment</h3>
+            <span class="vc-tag {{ $deploy_enabled ? 'on' : 'off' }}" id="deployStateTag">{{ $deploy_enabled ? 'Enabled' : 'Disabled' }}</span>
+        </div>
+        <div class="vc-panel-body">
+            <p class="vc-hint">Global kill switch for client VPS deployment. When disabled, nobody can queue a new machine; existing VMs keep running and can still be managed.</p>
+            <button type="button" class="btn btn-sm btn-primary" id="deployToggleBtn" data-enabled="{{ $deploy_enabled ? '1' : '0' }}">{{ $deploy_enabled ? 'Disable deployments' : 'Enable deployments' }}</button>
+        </div>
+    </div>
+
     <div id="catalogAlert" class="vc-alert"></div>
 
     <div class="vc-grid">
@@ -183,6 +194,7 @@
             var plansUrl = '{{ route('admin.vps.catalog.plans.save') }}';
             var imagesUrl = '{{ route('admin.vps.catalog.images.save') }}';
             var dataUrl = '{{ route('admin.vps.catalog.data') }}';
+            var toggleUrl = '{{ route('admin.vps.catalog.deploy-toggle') }}';
             var planDelete = '{{ url('/admin/vps/catalog/plans') }}';
             var imageDelete = '{{ url('/admin/vps/catalog/images') }}';
             var plans = @json($plans);
@@ -372,6 +384,24 @@
                     var data = xhr.responseJSON || {};
                     alertBox(data.error || data.message || 'Could not save the OS. Check the image URL and icon.', true);
                 }).always(function () { button.prop('disabled', false); });
+            });
+
+            $('#deployToggleBtn').on('click', function () {
+                var btn = $(this);
+                var next = btn.attr('data-enabled') !== '1';
+                btn.prop('disabled', true);
+                $.ajax({
+                    method: 'POST', url: toggleUrl, dataType: 'json',
+                    data: {enabled: next ? '1' : '0'},
+                    headers: {'X-CSRF-TOKEN': csrf}
+                }).done(function (data) {
+                    var on = !!data.deploy_enabled;
+                    btn.attr('data-enabled', on ? '1' : '0').text(on ? 'Disable deployments' : 'Enable deployments');
+                    $('#deployStateTag').removeClass('on off').addClass(on ? 'on' : 'off').text(on ? 'Enabled' : 'Disabled');
+                    alertBox(on ? 'VPS deployment enabled.' : 'VPS deployment disabled.');
+                }).fail(function () {
+                    alertBox('Could not change the VPS deployment state.', true);
+                }).always(function () { btn.prop('disabled', false); });
             });
 
             renderPlans();

@@ -731,6 +731,12 @@ export default () => {
                 </div>
             )}
 
+            {data && data.deploy_enabled === false && (
+                <div className={'mb-6 border border-red-500/30 bg-red-500/[0.07] px-4 py-3 text-sm text-red-200'}>
+                    VPS deployment is currently disabled by an administrator. Existing machines can still be managed.
+                </div>
+            )}
+
             {!data && !error && <Spinner centered />}
 
             {data && (
@@ -1135,6 +1141,7 @@ export default () => {
                                     !!operation ||
                                     !data.available ||
                                     !data.permission?.allowed ||
+                                    data.deploy_enabled === false ||
                                     !node ||
                                     !node.online ||
                                     node.out_of_stock ||

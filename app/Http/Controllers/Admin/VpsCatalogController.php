@@ -11,6 +11,7 @@ use Pterodactyl\Models\VpsOsImage;
 use Pterodactyl\Models\Node;
 use Pterodactyl\Services\Vps\RealVpsService;
 use Pterodactyl\Services\Vps\VpsCatalogService;
+use Pterodactyl\Contracts\Repository\SettingsRepositoryInterface;
 use Pterodactyl\Http\Controllers\Controller;
 
 /**
@@ -22,7 +23,11 @@ use Pterodactyl\Http\Controllers\Controller;
  */
 class VpsCatalogController extends Controller
 {
-    public function __construct(private VpsCatalogService $catalog, private RealVpsService $vps)
+    public function __construct(
+        private VpsCatalogService $catalog,
+        private RealVpsService $vps,
+        private SettingsRepositoryInterface $settings,
+    )
     {
     }
 
@@ -35,6 +40,7 @@ class VpsCatalogController extends Controller
             'plans' => $this->catalog->plans(),
             'images' => $this->catalog->images(),
             'nodes' => $this->nodes(),
+            'deploy_enabled' => $this->deployEnabled(),
         ]);
     }
 
@@ -45,6 +51,7 @@ class VpsCatalogController extends Controller
             'images' => $this->catalog->images(),
             'nodes' => $this->nodes(),
             'capabilities' => $this->vps->capabilities(),
+            'deploy_enabled' => $this->deployEnabled(),
         ]);
     }
 
@@ -198,5 +205,18 @@ class VpsCatalogController extends Controller
         $image->delete();
 
         return new JsonResponse(['ok' => true]);
+    }
+
+    private function deployEnabled(): bool
+    {
+        return filter_var($this->settings->get('settings::vps_deploy_enabled', '1'), FILTER_VALIDATE_BOOLEAN);
+    }
+
+    public function toggleDeploy(Request $request): JsonResponse
+    {
+        $enabled = $request->boolean('enabled');
+        $this->settings->set('settings::vps_deploy_enabled', $enabled ? '1' : '0');
+
+        return new JsonResponse(['ok' => true, 'deploy_enabled' => $enabled]);
     }
 }

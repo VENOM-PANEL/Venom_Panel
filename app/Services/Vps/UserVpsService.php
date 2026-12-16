@@ -7,6 +7,7 @@ use Illuminate\Http\UploadedFile;
 use Pterodactyl\Models\Node;
 use Pterodactyl\Models\User;
 use Pterodactyl\Models\VpsInstance;
+use Pterodactyl\Contracts\Repository\SettingsRepositoryInterface;
 
 /**
  * Client-facing layer over the root-owned QEMU helper.
@@ -53,6 +54,17 @@ class UserVpsService
         private VpsCatalogService $catalog,
         private VpsBackgroundService $backgrounds,
     ) {
+    }
+
+    /**
+     * Global kill switch controlled by Admin -> Virtual Machines -> Catalogue.
+     * Defaults to enabled so a fresh panel install works out of the box.
+     */
+    public function deployEnabled(): bool
+    {
+        $value = app(SettingsRepositoryInterface::class)->get('settings::vps_deploy_enabled', '1');
+
+        return filter_var($value, FILTER_VALIDATE_BOOLEAN);
     }
 
     private function limits(User $user): array
@@ -287,6 +299,7 @@ class UserVpsService
                 'used_disk_gb' => $usage['disk_gb'],
             ],
             'permission' => ['allowed' => $limits['allowed']],
+            'deploy_enabled' => $this->deployEnabled(),
             'windows_image_url' => RealVpsService::WINDOWS_IMAGE_URL,
         ];
     }

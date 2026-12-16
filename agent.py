@@ -1234,6 +1234,23 @@ def create_node(panel_url: str, api_key: str, args: argparse.Namespace,
     return node_id, fqdn, daemon_port, sftp_port
 
 
+def ensure_vps_api_port(panel_url: str, api_key: str, node_id: int,
+                        daemon_port: int, insecure: bool) -> None:
+    """Keep the real-VPS API on the same public port as Wings.
+
+    Older nodes created by hand in the panel keep the legacy 8787 default.
+    The agent installs nginx on the daemon port, so both game servers and VPS
+    only work when the panel calls that same port for the VPS helper.
+    """
+    try:
+        api_call(api_base(panel_url), "PATCH", f"/nodes/{node_id}", api_key,
+                 {"vps_api_port": daemon_port, "vps_api_scheme": "http"},
+                 insecure=insecure)
+        ok(f"Node #{node_id}: VPS API set to port {daemon_port}.")
+    except Exception as exc:  # non-fatal: manual nodes may use a legacy port
+        warn(f"Could not set VPS API port on node #{node_id}: {exc}")
+
+
 def fetch_node_config(panel_url: str, api_key: str, node_id: int,
                       insecure: bool) -> Dict[str, Any]:
     step(f"Fetching the configuration for node #{node_id}")
@@ -1409,6 +1426,9 @@ def gather_config(args: argparse.Namespace) -> Tuple[Optional[Dict[str, Any]], O
         fqdn = args.fqdn or state.get("fqdn") or detect_public_ip()
         ensure_allocations(panel_url, api_key, node_id, fqdn, args, args.insecure)
 
+    # Agent nodes expose Wings and the VPS helper through one public port.
+    # Repair the panel field even when an existing node id was supplied.
+    ensure_vps_api_port(panel_url, api_key, int(node_id), daemon_port, args.insecure)
     config = fetch_node_config(panel_url, api_key, int(node_id), args.insecure)
     return config, panel_url, int(node_id), fqdn, daemon_port, sftp_port, None
 
