@@ -183,7 +183,9 @@ class RealVpsService
     {
         if ($this->node !== null) {
             try {
-                $this->remoteCall('GET', '/health', [], 2.5);
+                // /api/vps/health is not a helper route; capabilities is the
+                // canonical read-only endpoint available on every helper.
+                $this->remoteCall('GET', '/capabilities', [], 2.5);
 
                 return true;
             } catch (Throwable) {

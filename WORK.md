@@ -323,3 +323,23 @@ disabled). Existing VMs remain manageable. Per-user `allow_vps` still applies.
 - catalogue: node 1 `online=1 available`, node 2 `online=1 available`
 - deploy switch off -> `deploy_enabled=false`, back on -> `true`
 - frontend rebuilt (`yarn build:production`), bundle contains `deploy_enabled`
+
+---
+
+## 8. Node 2 VPS create error (2026-12-16, follow-up)
+
+Symptom: creating a VPS on remote node 2 failed with
+`The Venom VPS helper is not installed. Run: sudo php artisan venom:vps:install-helper`
+even though the remote helper was healthy. Root cause: `RealVpsService::available()`
+probed `GET /api/vps/health`, but the helper only served `/health` and
+`/api/health` (the nginx proxy forwards `/api/vps/*` to the helper, which
+returned 405). Fixes:
+
+- Panel availability probe now uses the canonical `GET /api/vps/capabilities`.
+- `venom-vpsd.py` now also accepts `/api/vps/health` and `/api/vps/metrics`
+  for future callers.
+
+Verified by running `sudo php artisan venom:vps:install-helper` (helper v2.0.2
+reinstalled, active) and then creating a real VPS on node 2: operation reached
+`done/ok`, QEMU instance `Node2Test` is `running` with SSH/serial/VNC ports,
+and the panel lists it under the user's instances.

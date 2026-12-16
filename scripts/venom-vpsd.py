@@ -2553,12 +2553,12 @@ class NodeApiHandler(BaseHTTPRequestHandler):
         if not self._authorized():
             return
         try:
-            if method == "GET" and path in {"/health", "/api/health"}:
+            if method == "GET" and path in {"/health", "/api/health", "/api/vps/health"}:
                 caps = capabilities()
                 self._send(200, {"ok": True, "version": VERSION, "hostname": socket.gethostname(),
                                  "metrics": node_metrics(), "capabilities": caps})
                 return
-            if method == "GET" and path in {"/metrics", "/api/metrics"}:
+            if method == "GET" and path in {"/metrics", "/api/metrics", "/api/vps/metrics"}:
                 self._send(200, {"ok": True, "metrics": node_metrics()})
                 return
             if method == "GET" and path in {"/capabilities", "/api/vps/capabilities"}:
