@@ -1,0 +1,15 @@
+[Unit]
+Description=Venom local database services helper
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/lib/venom/venom-services.py --watch
+Restart=always
+RestartSec=3
+Nice=5
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

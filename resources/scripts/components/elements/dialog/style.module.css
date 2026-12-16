@@ -1,0 +1,37 @@
+.container {
+    @apply flex min-h-full items-center justify-center p-4 text-center;
+}
+
+.panel {
+    @apply relative max-w-xl w-full mx-auto border border-white/10 bg-[#08110c] text-left;
+    box-shadow: 0 40px 120px -40px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 0 100%);
+}
+
+.title {
+    @apply font-header text-xl font-medium mb-2 text-gray-50 pr-4;
+}
+
+.close_icon {
+    @apply w-5 h-5 group-hover:rotate-90 transition-transform duration-100;
+}
+
+.dialog_icon {
+    @apply mr-4 flex h-10 w-10 items-center justify-center border;
+
+    &.danger {
+        @apply border-red-500/30 bg-red-500/15 text-red-300;
+    }
+
+    &.warning {
+        @apply border-amber-500/30 bg-amber-500/15 text-amber-300;
+    }
+
+    &.success {
+        @apply border-venom-500/30 bg-venom-500/15 text-venom-300;
+    }
+
+    &.info {
+        @apply border-cyan-400/30 bg-cyan-400/15 text-cyan-200;
+    }
+}

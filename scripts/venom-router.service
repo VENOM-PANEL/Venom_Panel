@@ -1,0 +1,21 @@
+[Unit]
+Description=Venom public routing helper (Bore TCP tunnels)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+Environment=VENOM_ROUTER_ROOT=/var/lib/venom/router
+ExecStart=/usr/bin/python3 /usr/local/lib/venom/venom-router.py --watch
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/var/lib/venom/router
+
+[Install]
+WantedBy=multi-user.target

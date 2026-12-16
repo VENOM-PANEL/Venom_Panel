@@ -1,0 +1,28 @@
+.manager_actions {
+    @apply flex w-full flex-wrap items-center gap-2;
+
+    & button {
+        @apply w-full sm:w-auto;
+    }
+
+    @screen lg {
+        @apply flex-1 justify-end;
+    }
+}
+
+.file_row {
+    @apply flex cursor-pointer items-center gap-2 border-b border-white/[0.04] px-3 py-2 text-[13px] text-neutral-400 no-underline transition-all duration-100 last:border-b-0;
+    @apply hover:bg-venom-500/[0.045] hover:text-neutral-50;
+
+    &:hover {
+        box-shadow: inset 2px 0 0 #8ce600;
+    }
+
+    & > .details {
+        @apply flex flex-1 items-center gap-2 overflow-hidden truncate px-1 text-current no-underline;
+
+        &:not(a) {
+            @apply cursor-default;
+        }
+    }
+}

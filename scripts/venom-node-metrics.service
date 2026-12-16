@@ -1,0 +1,19 @@
+[Unit]
+Description=Venom node metrics collector
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/lib/venom/venom-node-metrics.py --watch --interval 5
+Restart=always
+RestartSec=3
+Nice=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/var/lib/venom/metrics
+
+[Install]
+WantedBy=multi-user.target

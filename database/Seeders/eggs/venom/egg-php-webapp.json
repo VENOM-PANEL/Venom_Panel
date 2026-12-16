@@ -1,0 +1,53 @@
+{
+  "_comment": "Venom bundled egg. Safe to edit.",
+  "meta": {
+    "version": "PTDL_v2",
+    "update_url": null
+  },
+  "exported_at": "2026-12-04T00:00:00+00:00",
+  "name": "PHP Web App",
+  "author": "eggs@venom.local",
+  "description": "Runs a PHP application with PHP's built-in server on the allocated port. Good for small apps and APIs; use a full web-server egg for high-traffic production sites.",
+  "features": null,
+  "docker_images": {
+    "PHP 8.3": "php:8.3-cli",
+    "PHP 8.2": "php:8.2-cli"
+  },
+  "file_denylist": [],
+  "startup": "PHP_CLI_SERVER_WORKERS=${WORKERS} php -S 0.0.0.0:${SERVER_PORT} -t /home/container/${DOCROOT}",
+  "config": {
+    "files": "{}",
+    "startup": "{\n    \"done\": [\n        \"Development Server\",\n        \"started\"\n    ]\n}",
+    "logs": "{}",
+    "stop": "^C"
+  },
+  "scripts": {
+    "installation": {
+      "script": "#!/bin/bash\nmkdir -p /mnt/server/${DOCROOT}\necho 'PHP web app install complete.'\nexit 0",
+      "container": "php:8.3-cli",
+      "entrypoint": "bash"
+    }
+  },
+  "variables": [
+    {
+      "name": "Document root",
+      "description": "Public web root inside the server directory.",
+      "env_variable": "DOCROOT",
+      "default_value": "public",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|max:64",
+      "field_type": "text"
+    },
+    {
+      "name": "Workers",
+      "description": "Number of PHP built-in server workers.",
+      "env_variable": "WORKERS",
+      "default_value": "2",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|integer|between:1,16",
+      "field_type": "text"
+    }
+  ]
+}

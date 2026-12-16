@@ -1,0 +1,44 @@
+{
+  "_comment": "Venom bundled egg. Safe to edit.",
+  "meta": {
+    "version": "PTDL_v2",
+    "update_url": null
+  },
+  "exported_at": "2026-12-04T00:00:00+00:00",
+  "name": "Static Website",
+  "author": "eggs@venom.local",
+  "description": "Serves a static HTML/CSS/JS website from a folder using the `serve` package on the allocated port.",
+  "features": null,
+  "docker_images": {
+    "Node.js 21": "ghcr.io/parkervcp/yolks:nodejs_21",
+    "Node.js 20": "ghcr.io/parkervcp/yolks:nodejs_20",
+    "Node.js 18": "ghcr.io/parkervcp/yolks:nodejs_18"
+  },
+  "file_denylist": [],
+  "startup": "serve -l ${SERVER_PORT} /home/container/${DOCROOT}",
+  "config": {
+    "files": "{}",
+    "startup": "{\n    \"done\": [\n        \"Accepting connections\",\n        \"Serving\"\n    ]\n}",
+    "logs": "{}",
+    "stop": "^C"
+  },
+  "scripts": {
+    "installation": {
+      "script": "#!/bin/bash\nmkdir -p /mnt/server/${DOCROOT}\nnpm install -g serve\necho 'Static website install complete.'\nexit 0",
+      "container": "node:20-bookworm-slim",
+      "entrypoint": "bash"
+    }
+  },
+  "variables": [
+    {
+      "name": "Document root",
+      "description": "Folder that contains index.html.",
+      "env_variable": "DOCROOT",
+      "default_value": "public",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|max:64",
+      "field_type": "text"
+    }
+  ]
+}

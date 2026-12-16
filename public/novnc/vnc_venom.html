@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="color-scheme" content="dark">
+    <title>Venom VPS console</title>
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+            background: #030504;
+        }
+        #screen {
+            width: 100%;
+            height: 100%;
+            background: #030504;
+        }
+        #screen canvas {
+            image-rendering: auto;
+        }
+        #status {
+            position: fixed;
+            left: 10px;
+            bottom: 10px;
+            z-index: 10;
+            max-width: calc(100% - 20px);
+            padding: 5px 9px;
+            border: 1px solid rgba(140, 230, 0, 0.28);
+            background: rgba(4, 8, 6, 0.86);
+            color: #b9c4bd;
+            font: 10px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            letter-spacing: 0.04em;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        #status.hidden {
+            opacity: 0;
+        }
+        #status.error {
+            border-color: rgba(248, 113, 113, 0.5);
+            color: #fca5a5;
+        }
+        #status.connected {
+            border-color: rgba(140, 230, 0, 0.45);
+            color: #b6f05a;
+        }
+        #hint {
+            position: fixed;
+            right: 10px;
+            bottom: 10px;
+            z-index: 10;
+            color: rgba(185, 196, 189, 0.5);
+            font: 9px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+<div id="screen"></div>
+<div id="status">Connecting…</div>
+<div id="hint">Click the screen to capture keyboard</div>
+<script type="module">
+    import RFB from './core/rfb.js';
+
+    const params = new URLSearchParams(
+        window.location.hash.length > 1 ? window.location.hash.slice(1) : window.location.search.slice(1)
+    );
+
+    const host = params.get('host') || window.location.hostname;
+    const port = params.get('port') || window.location.port;
+    const path = params.get('path') || 'vnc-ws';
+    const token = params.get('token') || '';
+    const password = params.get('password') || '';
+
+    const screen = document.getElementById('screen');
+    const status = document.getElementById('status');
+
+    let rfb = null;
+    let retryTimer = null;
+    let retries = 0;
+    let destroyed = false;
+
+    function notify(state, message) {
+        try {
+            window.parent.postMessage({ type: 'venom-vnc', state, message: message || '' }, '*');
+        } catch (error) {
+            // The console also works as a standalone page.
+        }
+    }
+
+    function setStatus(message, kind) {
+        status.textContent = message;
+        status.className = kind || '';
+        if (kind === 'connected') {
+            window.setTimeout(() => status.classList.add('hidden'), 2500);
+        } else {
+            status.classList.remove('hidden');
+        }
+    }
+
+    function websocketUrl() {
+        const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
+        let url = proto + '://' + host + (port ? ':' + port : '');
+        url += '/' + path;
+        if (token && !url.includes('token=')) {
+            url += (url.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(token);
+        }
+        return url;
+    }
+
+    function scheduleRetry() {
+        if (destroyed || retryTimer !== null) return;
+        const delay = Math.min(6000, 1500 + retries * 600);
+        retries += 1;
+        status.textContent = 'Reconnecting in ' + Math.round(delay / 1000) + 's…';
+        status.className = '';
+        status.classList.remove('hidden');
+        retryTimer = window.setTimeout(() => {
+            retryTimer = null;
+            connect();
+        }, delay);
+    }
+
+    function connect() {
+        if (destroyed) return;
+        setStatus(retries === 0 ? 'Connecting…' : 'Reconnecting…');
+        notify('connecting', '');
+
+        try {
+            rfb = new RFB(screen, websocketUrl(), {
+                credentials: password ? { password } : undefined,
+                shared: true,
+            });
+        } catch (error) {
+            setStatus('Could not open the console socket.', 'error');
+            notify('error', String(error));
+            scheduleRetry();
+            return;
+        }
+
+        rfb.scaleViewport = true;
+        rfb.clipViewport = false;
+        rfb.resizeSession = false;
+        rfb.showDotCursor = true;
+
+        rfb.addEventListener('connect', () => {
+            retries = 0;
+            setStatus('Connected', 'connected');
+            notify('connected', '');
+            window.setTimeout(() => rfb && rfb.focus(), 250);
+        });
+
+        rfb.addEventListener('disconnect', (event) => {
+            const clean = event.detail && event.detail.clean;
+            setStatus(clean ? 'Disconnected' : 'Console disconnected — retrying…', clean ? '' : 'error');
+            notify('disconnected', '');
+            if (!clean) scheduleRetry();
+        });
+
+        rfb.addEventListener('credentialsrequired', (event) => {
+            if (password) {
+                rfb.sendCredentials({ password });
+            } else {
+                const supplied = window.prompt('VNC password');
+                if (supplied) rfb.sendCredentials({ password: supplied });
+            }
+        });
+
+        rfb.addEventListener('desktopname', (event) => {
+            document.title = (event.detail && event.detail.name ? event.detail.name + ' · ' : '') + 'Venom VPS console';
+        });
+    }
+
+    screen.addEventListener('click', () => {
+        if (rfb) rfb.focus();
+    });
+
+    window.addEventListener('message', (event) => {
+        if (!event.data) return;
+        if (event.data === 'ctrl-alt-del' && rfb) {
+            rfb.sendCtrlAltDel();
+        } else if (event.data === 'reconnect') {
+            retries = 0;
+            if (retryTimer !== null) {
+                window.clearTimeout(retryTimer);
+                retryTimer = null;
+            }
+            if (rfb) {
+                try { rfb.disconnect(); } catch (error) { /* already gone */ }
+            }
+            connect();
+        } else if (event.data && event.data.type === 'clipboard' && rfb) {
+            rfb.clipboardPasteFrom(String(event.data.text || ''));
+        } else if (event.data && event.data.type === 'focus' && rfb) {
+            rfb.focus();
+        }
+    });
+
+    window.addEventListener('beforeunload', () => {
+        destroyed = true;
+        if (retryTimer !== null) window.clearTimeout(retryTimer);
+        if (rfb) {
+            try { rfb.disconnect(); } catch (error) { /* nothing to clean up */ }
+        }
+    });
+
+    connect();
+</script>
+</body>
+</html>

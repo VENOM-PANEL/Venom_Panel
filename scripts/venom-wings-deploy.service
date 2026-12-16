@@ -1,0 +1,18 @@
+[Unit]
+Description=Venom Wings deploy watcher
+After=network.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+ExecStart=/usr/local/sbin/venom-wings-deploy --watch
+Restart=always
+RestartSec=5
+# Harden the watcher a little; it still needs root to install Docker/Wings.
+NoNewPrivileges=false
+PrivateTmp=true
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

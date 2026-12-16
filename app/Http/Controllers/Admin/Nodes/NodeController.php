@@ -1,0 +1,34 @@
+<?php
+
+namespace Pterodactyl\Http\Controllers\Admin\Nodes;
+
+use Illuminate\View\View;
+use Illuminate\Http\Request;
+use Pterodactyl\Models\Node;
+use Spatie\QueryBuilder\QueryBuilder;
+use Pterodactyl\Http\Controllers\Controller;
+use Pterodactyl\Services\Nodes\NodeMetricsService;
+
+class NodeController extends Controller
+{
+    /**
+     * Returns a listing of nodes on the system.
+     */
+    public function index(Request $request): View
+    {
+        $nodes = QueryBuilder::for(
+            Node::query()->with('location')->withCount('servers')
+        )
+            ->allowedFilters(['uuid', 'name'])
+            ->allowedSorts(['id'])
+            ->paginate(25);
+
+        $overview = app(NodeMetricsService::class)->overview();
+
+        return view('admin.nodes.index', [
+            'nodes' => $nodes,
+            'live' => collect($overview['nodes'])->keyBy('id'),
+            'totals' => $overview['totals'],
+        ]);
+    }
+}

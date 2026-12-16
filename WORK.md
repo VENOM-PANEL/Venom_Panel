@@ -1,0 +1,260 @@
+# Venom — Work Log
+
+**Last updated:** 2026-12-16  
+**Panel root:** `/var/www/venom`  
+**Panel URL:** `http://32.236.84.125`  
+**Stack:** Laravel 12.64 · PHP 8.3 · React/TypeScript · Wings 1.13.6  
+**Node agent:** `agent.py` 1.3.0  
+**VPS helper:** `scripts/venom-vpsd.py` 2.0.2  
+**Admin:** `admin` / `admin@venom.local`  
+**Credentials:** `/root/venom-credentials.txt`
+
+This log records every production fix, how it was verified, and the remaining
+operational limits.
+
+---
+
+## 1. Current state
+
+| Item | Value |
+| --- | --- |
+| Panel | Restored and serving at `http://32.236.84.125` (HTTP 200) |
+| Local node | id 1, `Local Node`, `32.236.84.125`, Wings active |
+| Remote nodes | none after the last full wipe; add with `agent.py` |
+| VPS helper | `venom-vpsd` 2.0.2 active on loopback `:8787` |
+| VPS console | Linux serial via xterm.js; Windows via noVNC |
+| Queue worker | `venom-queue` active |
+| Game server eggs | 14 original Pterodactyl eggs in 4 nests |
+| VPS catalogue | 3 default plans, 14 OS images |
+| Frontend | Production bundle in `public/assets` (zip-restored, includes avatar/FormData fixes) |
+
+Live database after recovery:
+
+- users: 1
+- nodes: 1 (`Local Node`)
+- VPS rows: 1 (`Vgg`, UUID `c77139d8-dc8c-4e04-8088-01b9dd7341ef`, node 1)
+- eggs/nests: 14 / 4
+- plans/images: 3 / 14
+
+> The directory `/var/www/venom` was accidentally deleted after the last full
+> wipe. It was restored from `/home/ubuntu/venom_latest_v2.0.zip` (2026-12-14
+> 05:38), then every later fix was re-applied by hand. The old `.git` history
+> and unpushed commits were lost. The database was never deleted, so all live
+> rows survived. The pre-wipe backup remains at
+> `/root/venom-full-wipe-backup-20261215163252`.
+
+---
+
+## 2. Fixes and additions
+
+### 2.1 Dashboard and VPS list visibility
+
+**Cause:** `/api/client/vps?scope=own` enumerated every node, including a dead
+remote node, with a long connect timeout. The dashboard waited for that slow
+response before rendering VPS cards.
+
+**Changes:**
+
+- `RealVpsService::remoteCall()` uses a 2 s connect timeout and a 60 s negative
+  cache for unreachable nodes.
+- Remote capabilities and instance lists use short 3 s request timeouts.
+- `UserVpsService::instances()` only probes nodes that own visible rows for a
+  user-scoped request.
+- `VpsDeployController` passes only those node ids for `scope=own`; the deploy
+  page still sees the full catalogue.
+- Capabilities are cached 15 s, remote instance lists 8 s.
+
+**Verified:** own-scope API 77 ms cold / 60 ms cached; dashboard VPS card
+visible ~2.5 s after login with no browser console errors.
+
+### 2.2 Profile avatar upload
+
+**Cause:** the shared Axios client forced `Content-Type: application/json` on
+`FormData`, so Laravel saw no avatar field.
+
+**Changes:**
+
+- Removed the forced JSON header from `resources/scripts/api/http.ts`.
+- `AccountOverviewContainer.tsx` downscales large gallery/camera photos to
+  512 px max edge and re-encodes them before upload.
+
+**Verified:** a 12 MB gallery JPEG uploaded as ~79 KB and appeared in the
+profile; the test avatar was removed afterwards.
+
+### 2.3 Eggs and server menu cleanup
+
+- Database cleaned to the 14 original Pterodactyl eggs in 4 nests.
+- Backup retained at `/root/venom-eggs-backup.sql`.
+- `venom:eggs:sync` removed from `setup.sh`.
+- VPS Access removed from the game-server sidebar and routes.
+
+**Verified:** `Egg::count() = 14`, `Nest::count() = 4`; no VPS Access entry in
+the server UI.
+
+### 2.4 Local node one-click Wings deploy
+
+- Admin → Nodes one-click action creates/repairs the local node and installs
+  Wings through the root deploy helper.
+- Status cache invalidation added so the Nodes page shows the node online
+  immediately after deployment.
+
+**Verified:** local node showed `1/2` then `1/1` online without a reload.
+
+### 2.5 Out-of-stock fallback
+
+**Cause:** a fresh node could answer before its first capability scan, making
+the deploy page report false “OUT OF STOCK”.
+
+**Fix:** when helper metrics are missing, the catalogue falls back to the
+configured node limits. `out_of_stock` is only true when the helper is actually
+online and reports no capacity.
+
+**Verified:** local node shown as `available` with real free RAM/disk; dead
+remote nodes shown as `offline`, not as empty stock.
+
+### 2.6 Game console
+
+- Wings console WebSocket lifecycle fixed in `WebsocketHandler.tsx`.
+- No “trouble connecting” banner on live servers.
+
+**Verified:** WebSocket `101`, `auth success`, status/stats frames, no browser
+error banner.
+
+### 2.7 All-in-one default and dry-run safety
+
+- `setup.sh` defaults to all-in-one (`WITH_WINGS=1`); `--no-wings` remains
+  panel-only.
+- `agent.py install --dry-run --create-node` returned before `gather_config()`,
+  so it no longer contacts the panel or creates a node.
+
+**Verified:** default dry-run queues `venom:wings:auto-setup --wait`; fake-key
+`--dry-run --create-node` exits 0 and node count stays unchanged.
+
+### 2.8 One public port (8080) for game servers and VPS
+
+- Wings moves to `127.0.0.1:8081`.
+- nginx owns the public daemon port and proxies:
+  - `/api/vps/*` and `/health` → `127.0.0.1:8787` (VPS helper)
+  - everything else, including WebSocket upgrades → `127.0.0.1:8081` (Wings)
+- `venom-vpsd.py` accepts `VENOM_API_HOST`; shipped unit binds loopback.
+- `agent.py` registers remote nodes with `vps_api_port = daemon_listen`
+  (normally 8080).
+- Node model and Application API accept/validate `vps_api_port` and
+  `vps_api_scheme`.
+
+**Verified:** through nginx on `:8080`, VPS capabilities/health returned 200
+and a game console WebSocket returned `101` with `auth success`. The local
+panel host still calls its own helper directly on loopback `:8787`.
+
+### 2.9 Fresh-install APP_KEY fix
+
+Composer post-autoload scripts boot Laravel before `artisan key:generate`, so a
+brand-new `.env` with empty `APP_KEY` crashed. `setup.sh` now writes a random
+key immediately after creating `.env`.
+
+**Verified:** full clean `setup.sh` run completed with exit 0.
+
+### 2.10 True panel-only `--no-wings`
+
+`--no-wings` now skips every node-side component: Wings, Wings deploy helper,
+host metrics helper, VPS helper and node firewall ports. The final message no
+longer claims a node was installed.
+
+**Verified:** `setup.sh --dry-run --no-wings` exits 0 and queues no node-side
+steps.
+
+### 2.11 Full wipe history
+
+A true full wipe was performed at the user’s request: DB, `.env`, caches,
+Wings config/volumes, VPS data, tokens and all node systemd units were removed,
+then the panel was reinstalled. A complete backup was written to
+`/root/venom-full-wipe-backup-20261215163252`.
+
+After the accidental directory deletion, recovery used the older zip plus the
+live DB, and all fixes above were re-applied. The live DB contains the node and
+`Vgg` VM created during manual testing.
+
+---
+
+## 3. Verification summary
+
+| Check | Result |
+| --- | --- |
+| `python3 -m py_compile agent.py scripts/venom-vpsd.py` | pass |
+| `php -l` on changed PHP files | pass |
+| `bash -n setup.sh` | pass |
+| Panel HTTP | 200 |
+| Login page | 200, CSRF token present |
+| `agent.py` version / unified port | 1.3.0, `configure_unified_port` present |
+| `venom-vpsd` version / host bind | 2.0.2, `VENOM_API_HOST` present |
+| Node API port fields | present in model, request and agent payload |
+| `setup.sh --dry-run --no-wings` | exit 0, no node-side steps |
+| Avatar upload code | FormData fix + downscale present |
+| Dashboard VPS scope code | node-scoped probes present |
+| Eggs | 14 eggs / 4 nests |
+
+---
+
+## 4. Operations
+
+```bash
+cd /var/www/venom
+php artisan optimize:clear
+systemctl restart php8.3-fpm nginx venom-queue
+```
+
+Check node health:
+
+```bash
+systemctl status wings venom-vpsd --no-pager
+curl -s -H "Authorization: Bearer $(cat /etc/venom/vps-api.token)" \
+  http://127.0.0.1:8787/health
+```
+
+Check data:
+
+```bash
+cd /var/www/venom
+php artisan tinker --execute='
+echo "users=".Pterodactyl\Models\User::count()
+  ." nodes=".Pterodactyl\Models\Node::count()
+  ." vms=".Pterodactyl\Models\VpsInstance::count()
+  ." eggs=".Pterodactyl\Models\Egg::count()."\n";'
+```
+
+---
+
+## 5. Known limits
+
+- The recovered `public/assets` bundle is from the Dec 14 zip. Frontend source
+  already contains the avatar/FormData fixes; rebuild with
+  `yarn build:production` if a newer bundle is wanted.
+- `.git` history and unpushed commits were lost with the deleted directory.
+  There is currently no local git repository in `/var/www/venom`.
+- This host has no `/dev/kvm`; guests run under TCG and are slow.
+- Remote node 4 (`15.134.223.131`) was removed during the full wipe and is not
+  present in the current DB.
+- Public guest SSH/RDP is intentionally not exposed by QEMU; use tunnels.
+- Free public tunnels expire after roughly 60 minutes.
+- Push still needs the user's remote URL/token.
+
+**Git:** repository re-initialised in `/var/www/venom` on 2026-12-16. Local
+commit contains the full restored tree with every fix above. No remote is
+configured; wait for the user's push command/URL.
+
+---
+
+## 6. Important files
+
+| File | Purpose |
+| --- | --- |
+| `app/Services/Vps/RealVpsService.php` | local/remote VPS transport, timeouts, negative cache |
+| `app/Services/Vps/UserVpsService.php` | user scope, catalogue, capacity |
+| `app/Http/Controllers/Api/Client/VpsDeployController.php` | node-scoped dashboard probes |
+| `app/Models/Node.php` | `daemon_token`, `vps_api_port`, `vps_api_scheme` |
+| `app/Http/Requests/Api/Application/Nodes/StoreNodeRequest.php` | accepts VPS API port fields |
+| `agent.py` | one-file node installer, 8080 unified proxy |
+| `scripts/venom-vpsd.py` | real QEMU VPS helper and node API |
+| `scripts/venom-vpsd.service` | loopback helper service |
+| `setup.sh` | panel installer, all-in-one default, true panel-only mode |
+| `README.md` | installation and remote-node documentation |

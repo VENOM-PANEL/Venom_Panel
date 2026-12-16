@@ -1,0 +1,1167 @@
+{
+  "source": "parkervcp/eggs",
+  "ref": "master",
+  "base_url": "https://raw.githubusercontent.com/parkervcp/eggs/master/",
+  "nests": {
+    "minecraft": {
+      "name": "Minecraft",
+      "author": "support@pterodactyl.io",
+      "description": "Minecraft Java and Bedrock servers, proxies, modpacks and cross-play."
+    },
+    "steamcmd": {
+      "name": "SteamCMD Game Servers",
+      "author": "eggs@venom.local",
+      "description": "Dedicated game servers installed through SteamCMD."
+    },
+    "gta": {
+      "name": "GTA / SA-MP / MTA",
+      "author": "eggs@venom.local",
+      "description": "Grand Theft Auto multiplayer servers: SA-MP, MTA, FiveM, RedM, RAGE:MP, alt:V and OpenMP."
+    },
+    "games": {
+      "name": "Game Servers",
+      "author": "eggs@venom.local",
+      "description": "Standalone and community dedicated game servers."
+    },
+    "bots": {
+      "name": "Bots",
+      "author": "eggs@venom.local",
+      "description": "Discord, Twitch, TeamSpeak and other chat/automation bots."
+    },
+    "webapps": {
+      "name": "Web Apps",
+      "author": "eggs@venom.local",
+      "description": "Web applications, dashboards, code servers, APIs and self-hosted software."
+    },
+    "nodejs": {
+      "name": "Node.js",
+      "author": "eggs@venom.local",
+      "description": "Node.js applications, bots, APIs and workers."
+    },
+    "vps": {
+      "name": "VPS / Linux Containers",
+      "author": "eggs@venom.local",
+      "description": "Persistent Linux containers with root shell, SSH access and full file manager control. Good for bots, panels, scripts and self-hosted services that are not covered by a dedicated egg."
+    },
+    "languages": {
+      "name": "Programming Languages",
+      "author": "eggs@venom.local",
+      "description": "Generic runtimes for Bun, C#, Dart, Deno, Elixir, Go, Java, Lua, Python and Rust."
+    },
+    "databases": {
+      "name": "Databases",
+      "author": "eggs@venom.local",
+      "description": "SQL and NoSQL database servers."
+    },
+    "storage": {
+      "name": "Storage",
+      "author": "eggs@venom.local",
+      "description": "Object storage and file sharing services."
+    },
+    "voice": {
+      "name": "Voice Servers",
+      "author": "support@pterodactyl.io",
+      "description": "Voice servers such as Mumble, TeamSpeak 3 and Lavalink."
+    },
+    "monitoring": {
+      "name": "Monitoring",
+      "author": "eggs@venom.local",
+      "description": "Monitoring and observability services."
+    },
+    "windows": {
+      "name": "Windows / VPS",
+      "author": "eggs@venom.local",
+      "description": "Full Windows and Linux virtual machines with a browser-accessible screen, RDP/SSH and VNC."
+    }
+  },
+  "eggs": [
+    {
+      "path": "bots/discord/aoede/egg-aoede.json",
+      "nest": "bots"
+    },
+    {
+      "path": "bots/discord/atlbot/egg-a-t-l-bot.json",
+      "nest": "bots"
+    },
+    {
+      "path": "bots/discord/bastion/egg-bastion.json",
+      "nest": "bots"
+    },
+    {
+      "path": "bots/discord/corpbot/egg-corp-bot.json",
+      "nest": "bots"
+    },
+    {
+      "path": "bots/discord/dynamica/egg-dynamica.json",
+      "nest": "bots"
+    },
+    {
+      "path": "bots/discord/fragbot/egg-fragbot.json",
+      "nest": "bots"
+    },
+    {
+      "path": "bots/discord/game-server-watcher/egg-game-server-watcher.json",
+      "nest": "bots"
+    },
+    {
+      "path": "bots/discord/jmusicbot/egg-j-music-bot.json",
+      "nest": "bots"
+    },
+    {
+      "path": "bots/discord/muse/egg-muse.json",
+      "nest": "bots"
+    },
+    {
+      "path": "bots/discord/parkertron/egg-parkertron.json",
+      "nest": "bots"
+    },
+    {
+      "path": "bots/discord/pixelbot/egg-pixel-bot.json",
+      "nest": "bots"
+    },
+    {
+      "path": "bots/discord/redbot/egg-red.json",
+      "nest": "bots"
+    },
+    {
+      "path": "bots/discord/ree6/egg-ree6.json",
+      "nest": "bots"
+    },
+    {
+      "path": "bots/discord/sinusbot/egg-sinusbot.json",
+      "nest": "bots"
+    },
+    {
+      "path": "bots/other/bigbrotherbot/egg-big-brother-bot.json",
+      "nest": "bots"
+    },
+    {
+      "path": "bots/teamspeak3/jts3servermod/egg-j-t-s3-server-mod.json",
+      "nest": "bots"
+    },
+    {
+      "path": "bots/twitch/phantombot/egg-phantom-bot.json",
+      "nest": "bots"
+    },
+    {
+      "path": "bots/twitch/sogebot/egg-soge-bot.json",
+      "nest": "bots"
+    },
+    {
+      "path": "database/nosql/mongodb/egg-mongo-d-b.json",
+      "nest": "databases"
+    },
+    {
+      "path": "database/nosql/mongodb/egg-mongo-d-b6.json",
+      "nest": "databases"
+    },
+    {
+      "path": "database/nosql/mongodb/egg-mongo-d-b7.json",
+      "nest": "databases"
+    },
+    {
+      "path": "database/nosql/rethinkdb/egg-rethinkdb.json",
+      "nest": "databases"
+    },
+    {
+      "path": "database/redis/redis-5/egg-redis-5.json",
+      "nest": "databases"
+    },
+    {
+      "path": "database/redis/redis-6/egg-redis-6.json",
+      "nest": "databases"
+    },
+    {
+      "path": "database/redis/redis-7/egg-redis-7.json",
+      "nest": "databases"
+    },
+    {
+      "path": "database/sql/mariadb/egg-maria-d-b10-3.json",
+      "nest": "databases"
+    },
+    {
+      "path": "database/sql/postgres/egg-postgres14.json",
+      "nest": "databases"
+    },
+    {
+      "path": "database/sql/postgres/egg-postgres16.json",
+      "nest": "databases"
+    },
+    {
+      "path": "game_eggs/FoundryVTT/egg-FoundryVTT.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/SuperTuxKart/egg-super-tux-kart.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/among_us/bettercrewlink_server/egg-better-crewlink-server.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/among_us/crewlink_server/egg-crewlink-server.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/among_us/impostor_server/egg-among-us--impostor-server.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/beamng/beammp/egg-beam-m-p-server.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/beamng/kissmp/egg-kissmp.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/classicube/mcgalaxy/egg-classi-cube--m-g-c.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/clone_hero/egg-clone-hero.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/cs2d/egg-c-s2-d.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/cubeengine/assaultcube/egg-assault-cube.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/cubeengine/cube2/egg-cube2--sauerbraten.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/ddracenetwork/egg-d-d-race-network.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/doom/zandronum/egg-zandronum.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/eft/egg-singleplayer-tarkov.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/enemy_territory/etlegacy/egg-e-t-legacy.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/factorio/clusterio/egg-clusterio.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/factorio/factorio-modupdate/egg-factorio-modupdate.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/factorio/factorio/egg-factorio-a-r-m64.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/factorio/factorio/egg-factorio.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/ftl/tachyon/egg-tachyon.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/gta/altv/egg-alt--v.json",
+      "nest": "gta"
+    },
+    {
+      "path": "game_eggs/gta/fivem/egg-five-m.json",
+      "nest": "gta"
+    },
+    {
+      "path": "game_eggs/gta/gtac/egg-grand-theft-auto-connected.json",
+      "nest": "gta"
+    },
+    {
+      "path": "game_eggs/gta/mtasa/egg-multi-theft-auto.json",
+      "nest": "gta"
+    },
+    {
+      "path": "game_eggs/gta/openmp/egg-open-m-p.json",
+      "nest": "gta"
+    },
+    {
+      "path": "game_eggs/gta/ragecoop/egg-rage-c-o-o-p.json",
+      "nest": "gta"
+    },
+    {
+      "path": "game_eggs/gta/ragemp/egg-rage--m-p.json",
+      "nest": "gta"
+    },
+    {
+      "path": "game_eggs/gta/samp/egg-s-a--m-p.json",
+      "nest": "gta"
+    },
+    {
+      "path": "game_eggs/hogwarp/egg-hogwarp.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/ksp/egg-k-s-p-d-m-p.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/losangelescrimes/egg-l-a-c--online-public-server.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/mindustry/egg-mindustry.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/minecraft/bedrock/LiteLoader-bedrock/egg-LiteLoader-bedrock.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/bedrock/PowerNukkitX/egg-powernukkitx.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/bedrock/bedrock/egg-vanilla-bedrock-ARM64.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/bedrock/bedrock/egg-vanilla-bedrock.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/bedrock/gomint/egg-go-mint.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/bedrock/nukkit/egg-nukkit.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/bedrock/pocketmine_mp/egg-pocketmine-m-p.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/crossplay/purpur-geysermc-floodgate/egg-purpur-geysermc-floodgate.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/cuberite/egg-cuberite.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/curseforge/egg-curse-forge-generic.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/fabric/egg-fabric.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/feather/egg-feather.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/folia/egg-folia.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/forge/forge/egg-forge-enhanced.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/ftb/egg-ftb-modpacksch-server.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/ftb/outdated/egg-f-t-b-revelation.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/ftb/outdated/egg-feed-the-beast.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/glowstone/egg-glowstone.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/krypton/egg-krypton.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/limbo/egg-limbo.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/magma/egg-magma.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/modrinth/egg-modrinth-generic.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/mohist/egg-mohist.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/nanolimbo/egg-nano-limbo.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/neoforge/egg-neo-forge.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/paper/egg-paper.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/purpur/egg-purpur.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/quilt/egg-quilt.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/spigot/egg-spigot.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/spongeforge/egg-sponge-forge.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/spongevanilla/egg-sponge-vanilla.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/technic/Tekkit-2/egg-tekkit-2.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/technic/Tekkit/egg-tekkit.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/technic/attack-of-the-bteam/egg-attack-of-the-b--team.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/technic/blightfall/egg-blightfall.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/technic/hexxit/egg-hexxit.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/technic/tekkit-classic/egg-tekkit-classic.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/technic/tekkit-legends/egg-tekkit-legends.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/technic/the-1-12-2-pack/egg-the1-12-2-pack.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/technic/the-1-7-10-pack/egg-the1-7-10-pack.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/java/vanillacord/egg-vanilla-cord.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/proxy/bedrock/waterdog_pe/egg-waterdog-p-e.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/proxy/cross_platform/waterdog/egg-waterdog.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/proxy/java/travertine/egg-travertine.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/proxy/java/velocity/egg-velocity.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/proxy/java/viaaas/egg-v-i-aaa-s.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minecraft/proxy/java/waterfall/egg-waterfall.json",
+      "nest": "minecraft"
+    },
+    {
+      "path": "game_eggs/minetest/egg-minetest.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/mohaa/egg-mohaa.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/neverwinter_nights_ee/egg-neverwinter-nights--enhanced-edition.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/openarena/egg-open-arena.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/openra/openra_dune2000/egg-open-r-a--dune2000.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/openra/openra_red_alert/egg-open-r-a.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/openra/openra_tiberian_dawn/egg-open-r-a--tiberian-dawn.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/rdr/redm/egg-red-m.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/rimworld/open_world/egg-rimworld-open-world.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/rimworld/together/egg-rimworld-together.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/spacestation_14/egg-spacestation14.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/starmade/egg-starmade.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/7_days_to_die/egg-7-days-to-die.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/ark_survival_ascended/egg-ark--survival-ascended.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/ark_survival_evolved/egg-ark--survival-evolved.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/arma/arma3/egg-arma3.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/arma/arma_reforger/egg-arma-reforger.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/assetto_corsa/egg-assetto-corsa--freeroam--a-i.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/assetto_corsa/egg-assetto-corsa.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/astro_colony/egg-astro-colony-wine.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/astro_colony/egg-astro-colony.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/astroneer/egg-astroneer-dedicated-server.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/avorion/egg-avorion.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/barotrauma/egg-barotrauma.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/battalion_legacy/egg-b-a-t-t-a-l-i-o-n--legacy.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/black_mesa/egg-black-mesa.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/citadel/egg-citadel-forged-with-fire.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/colony_survival/egg-colony-survival.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/conan_exiles/egg-conan-exiles.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/core_keeper/egg-core-keeper.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/counter_strike/counter_strike_2/egg-counter--strike2.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/counter_strike/counter_strike_source/egg-counter--strike--source.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/craftopia/egg-craftopia.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/cryofall/egg-cryo-fall.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/dayz-experimental/egg-dayz-experimental.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/ddnet/egg-d-d-net.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/dead_matter/egg-dead-matter.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/dont_starve/egg-don-t-starve-together.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/eco/egg-eco.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/empyrion/egg-empyrion--galactic-survival.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/enshrouded/egg-enshrouded.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/fof/egg-fof.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/frozen_flame/egg-frozen-flame.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/ground_branch/egg-ground-branch.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/hlds_server/rehlds/egg-custom-re-h-l-d-s-engine-game.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/hlds_server/vanilla/egg-custom-h-l-d-s-engine-game.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/holdfast/egg-holdfast-na-w.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/humanitz/egg-humanit-z.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/hurtworld/egg-hurtworld.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/icarus/egg-icarus--dedicated.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/insurgency_sandstorm/egg-insurgency--sandstorm.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/killing_floor_2/egg-killing-floor2.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/left4dead/egg-left4dead.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/left4dead_2/egg-left4dead_2.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/longvinter/egg-longvinter.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/modiverse/egg-modiverse.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/mordhau/egg-mordhau-wine.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/mordhau/egg-mordhau.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/mount_blade_II_bannerlord/egg-mount--blade-i-i--bannerlord.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/myth_of_empires/egg-myth-of-empires.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/necesse/egg-necesse.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/neosvr/egg-neos-v-r.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/nmrih/egg-nmrih.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/no_love_lost/egg-no-love-lost.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/no_one_survived/egg-no-one-survived.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/novalife_amboise/egg-nova--life--amboise.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/onset/egg-onset.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/open_fortress/egg-open-fortress.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/operation_harsh_doorstop/egg-operation-harsh-doorstop.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/palworld/egg-palworld-proton.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/palworld/egg-palworld.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/pavlov_vr/egg-pavlov-v-r.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/pixark/egg-pix-a-r-k.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/portal_knights/egg-portal-knights.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/post_scriptum/egg-post-scriptum.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/project_zomboid/egg-project-zomboid.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/quake_live/egg-quake-live.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/resonite/egg-resonite.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/rising_world/legacy/egg-rising-world-legacy.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/rising_world/unity/egg-rising-world-unity.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/risk_of_rain_2/egg-risk-of-rain2.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/rust/rust_autowipe/egg-rust-autowipe.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/rust/rust_staging/egg-rust-staging.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/satisfactory/egg-satisfactory.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/scpsl/dedicated/egg-scpsl.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/scpsl/exiled/egg-s-c-p--s-l--exiled.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/smalland_survive_the_wilds/egg-smalland--survive-the-wilds.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/solace_crafting/egg-solace-crafting.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/soldat/egg-soldat.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/sonsoftheforest/egg-sons-of-the-forest.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/space_engineers/default/egg-space-engineers.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/space_engineers/torch/egg-space-engineers--torch-server.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/squad/egg-squad.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/starbound/egg-starbound.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/stationeers/stationeers_bepinex/egg-stationeers--bep-in-ex.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/stationeers/stationeers_vanilla/egg-stationeers.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/stormworks/egg-stormworks--build-and-rescue.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/subnautica_nitrox_mod/egg-subnautica.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/svencoop/egg-sven-co-op.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/swords_'n_Magic_and_Stuff/egg-swords-n-magic-and-stuff.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/team_fortress_2_classic/egg-team-fortress-2-classic.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/terratech_worlds/egg-terra-tech-worlds.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/the_forest/egg-the-forest.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/the_isle/evrima/egg-the-isle.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/thefront/egg-the-front.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/tower_unite/egg-tower-unite.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/truck-simulator/american-truck-simulator/egg-american-truck-simulator-dedicated-server.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/truck-simulator/euro-truck-simulator2/egg-euro-truck-simulator2-dedicated-server.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/unturned/egg-unturned.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/v_rising/v_rising_bepinex/egg-v-rising-bep-in-ex.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/v_rising/v_rising_vanilla/egg-v-rising.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/valheim/valheim_bepinex/egg-valheim-bep-i-nex.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/valheim/valheim_plus/egg-valheim-plus-mod.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/valheim/valheim_vanilla/egg-valheim.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/vein/egg-v-e-i-n.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/steamcmd_servers/wurm_unlimited/egg-wurm-unlimited.json",
+      "nest": "steamcmd"
+    },
+    {
+      "path": "game_eggs/teeworlds/egg-teeworlds.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/terraria/tmodloader/egg-t-modloader.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/terraria/tshock/egg-tshock-legacy.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/terraria/tshock/egg-tshock.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/terraria/vanilla/egg-terraria-vanilla.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/tycoon_games/openrct2/egg-openrct2.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/tycoon_games/openttd/egg-open-t-t-d-server.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/urbanterror/egg-urban-terror.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/veloren/egg-veloren.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/vintage_story/egg-vintage-story.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/wine/generic/egg-wine-generic.json",
+      "nest": "games"
+    },
+    {
+      "path": "game_eggs/xonotic/xonotic/egg-xonotic.json",
+      "nest": "games"
+    },
+    {
+      "path": "generic/bun/egg-bun.json",
+      "nest": "languages"
+    },
+    {
+      "path": "generic/c#/egg-generic-c.json",
+      "nest": "languages"
+    },
+    {
+      "path": "generic/dart/egg-dart-generic.json",
+      "nest": "languages"
+    },
+    {
+      "path": "generic/deno/egg-deno-generic.json",
+      "nest": "languages"
+    },
+    {
+      "path": "generic/elixir/egg-elixir.json",
+      "nest": "languages"
+    },
+    {
+      "path": "generic/golang/egg-golang-generic.json",
+      "nest": "languages"
+    },
+    {
+      "path": "generic/java/egg-java.json",
+      "nest": "languages"
+    },
+    {
+      "path": "generic/lua/luvit/egg-luvit-generic.json",
+      "nest": "languages"
+    },
+    {
+      "path": "generic/nodejs/egg-node-js-generic.json",
+      "nest": "nodejs"
+    },
+    {
+      "path": "generic/nodemon/egg-nodemon.json",
+      "nest": "nodejs"
+    },
+    {
+      "path": "generic/python/egg-python-generic.json",
+      "nest": "languages"
+    },
+    {
+      "path": "generic/rust/egg-rust-generic.json",
+      "nest": "languages"
+    },
+    {
+      "path": "monitoring/loki/egg-loki.json",
+      "nest": "monitoring"
+    },
+    {
+      "path": "monitoring/prometheus/egg-prometheus.json",
+      "nest": "monitoring"
+    },
+    {
+      "path": "software/5e-tools/egg-5e-tools.json",
+      "nest": "webapps"
+    },
+    {
+      "path": "software/code-server/egg-code--server.json",
+      "nest": "webapps"
+    },
+    {
+      "path": "software/elasticsearch/egg-elasticsearch.json",
+      "nest": "webapps"
+    },
+    {
+      "path": "software/foldingathome/egg-folding--home.json",
+      "nest": "webapps"
+    },
+    {
+      "path": "software/forgejo/egg-forgejo.json",
+      "nest": "webapps"
+    },
+    {
+      "path": "software/gitea/egg-gitea.json",
+      "nest": "webapps"
+    },
+    {
+      "path": "software/grafana/egg-grafana.json",
+      "nest": "webapps"
+    },
+    {
+      "path": "software/haste-server/egg-haste-server.json",
+      "nest": "webapps"
+    },
+    {
+      "path": "software/languagetool/egg-languagetool.json",
+      "nest": "webapps"
+    },
+    {
+      "path": "software/meilisearch/egg-meilisearch.json",
+      "nest": "webapps"
+    },
+    {
+      "path": "software/owncast/egg-owncast-online.json",
+      "nest": "webapps"
+    },
+    {
+      "path": "software/rabbitmq/egg-rabbit-m-q.json",
+      "nest": "webapps"
+    },
+    {
+      "path": "software/rathole/egg-rathole.json",
+      "nest": "webapps"
+    },
+    {
+      "path": "software/reposilite/egg-reposilite.json",
+      "nest": "webapps"
+    },
+    {
+      "path": "software/uptime-kuma/egg-uptime-kuma.json",
+      "nest": "webapps"
+    },
+    {
+      "path": "software/yarr/egg-yarr.json",
+      "nest": "webapps"
+    },
+    {
+      "path": "storage/minio/egg-minio-s3.json",
+      "nest": "storage"
+    },
+    {
+      "path": "storage/sftp_storage_share/egg-sftp-storage-share.json",
+      "nest": "storage"
+    },
+    {
+      "path": "voice_servers/lavalink/egg-lavalink.json",
+      "nest": "voice"
+    },
+    {
+      "path": "voice_servers/teamspeak_ARM64/egg-teamspeak3-arm64-server.json",
+      "nest": "voice"
+    },
+    {
+      "path": "voice_servers/teaspeak/egg-tea-speak.json",
+      "nest": "voice"
+    },
+    {
+      "path": "voice_servers/ts3_manager/egg-t-s3-manager.json",
+      "nest": "voice"
+    }
+  ]
+}

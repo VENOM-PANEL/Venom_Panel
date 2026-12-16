@@ -1,0 +1,82 @@
+{
+  "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY VENOM PANEL",
+  "meta": {
+    "version": "PTDL_v2",
+    "update_url": null
+  },
+  "exported_at": "2026-12-06T04:35:00+00:00",
+  "name": "SA-MP",
+  "author": "bl4ckspr4y@protonmail.com",
+  "description": "San Andreas Multiplayer server, installed with the actively maintained open.mp server (SA-MP 0.3.7 compatible). Classic samp03svr downloads are dead; open.mp is a drop-in replacement that runs SA-MP gamemodes and plugins. Upload your gamemode to gamemodes/ and set it in config.json or the console.",
+  "features": null,
+  "docker_images": {
+    "SA-MP (open.mp)": "ghcr.io/parkervcp/games:samp"
+  },
+  "file_denylist": [],
+  "startup": "./samp03svr",
+  "config": {
+    "files": "{}",
+    "startup": "{\"done\": \"Legacy Network started on\"}",
+    "logs": "{}",
+    "stop": "exit"
+  },
+  "scripts": {
+    "installation": {
+      "script": "#!/bin/bash\n# SA-MP (open.mp) installer.\n# Classic files.sa-mp.com/sampcenter downloads are dead, so this installs the\n# actively maintained open.mp server (SA-MP 0.3.7 compatible) and keeps a\n# ./samp03svr wrapper so existing startup commands continue to work.\nset -eu\n\necho \"===========================================\"\necho \" SA-MP / open.mp server installer\"\necho \"===========================================\"\n\ncd /tmp\nmkdir -p /mnt/server\ncd /mnt/server\n\nREQUESTED=\"${OMP_VERSION:-latest}\"\nAPI=\"https://api.github.com/repos/openmultiplayer/open.mp/releases\"\n\nif [ -n \"${DL_PATH:-}\" ]; then\n    URL=\"${DL_PATH}\"\n    echo \"Using supplied download URL: ${URL}\"\nelse\n    if [ -z \"${REQUESTED}\" ] || [ \"${REQUESTED}\" = \"latest\" ]; then\n        TAG=\"$(curl -fsSL --retry 3 --retry-delay 2 \"${API}/latest\" | jq -r '.tag_name // empty')\"\n    else\n        case \"${REQUESTED}\" in\n            v*) TAG=\"${REQUESTED}\" ;;\n            *) TAG=\"v${REQUESTED}\" ;;\n        esac\n    fi\n\n    if [ -z \"${TAG}\" ] || [ \"${TAG}\" = \"null\" ]; then\n        echo \"ERROR: could not resolve an open.mp release from GitHub.\"\n        exit 1\n    fi\n\n    URL=\"https://github.com/openmultiplayer/open.mp/releases/download/${TAG}/open.mp-linux-x86.tar.gz\"\n    echo \"Downloading open.mp ${TAG}\"\nfi\n\n# Wings gives the install container a very small /tmp, so stage the archive\n# inside the server volume instead. Extracting 117 MB to /tmp fails with\n# \"No space left on device\" on a fresh server.\nARCHIVE=\"/mnt/server/.openmp.tar.gz\"\nWORK=\"/mnt/server/.openmp-extract\"\nrm -rf \"${ARCHIVE}\" \"${WORK}\"\nif ! curl -fSL --retry 3 --retry-delay 2 -o \"${ARCHIVE}\" \"${URL}\"; then\n    echo \"ERROR: the open.mp server archive could not be downloaded: ${URL}\"\n    exit 1\nfi\n\nif ! tar -tzf \"${ARCHIVE}\" >/dev/null 2>&1; then\n    echo \"ERROR: the downloaded file is not a valid tar.gz archive.\"\n    head -c 300 \"${ARCHIVE}\" 2>/dev/null || true\n    echo\n    rm -f \"${ARCHIVE}\"\n    exit 1\nfi\n\nmkdir -p \"${WORK}\"\ntar -xzf \"${ARCHIVE}\" -C \"${WORK}\"\nif [ -d \"${WORK}/Server\" ]; then\n    cp -a \"${WORK}/Server/.\" /mnt/server/\nelse\n    cp -a \"${WORK}/.\" /mnt/server/\nfi\nrm -rf \"${WORK}\" \"${ARCHIVE}\"\n\nif [ ! -x ./omp-server ]; then\n    echo \"ERROR: omp-server is missing from the archive.\"\n    exit 1\nfi\n\n# The dedicated SA-MP runtime image is 32-bit capable but does not ship\n# libatomic. Bundle the i386 library next to the server so the wrapper works\n# without rebuilding the image on every node.\nif [ ! -e /usr/lib/i386-linux-gnu/libatomic.so.1 ]; then\n    echo \"Installing the 32-bit libatomic runtime\"\n    dpkg --add-architecture i386 >/dev/null 2>&1 || true\n    apt-get update -qq >/dev/null 2>&1 || true\n    apt-get install -y -qq libatomic1:i386 >/dev/null 2>&1 || true\nfi\n\nmkdir -p lib\nif [ -e /usr/lib/i386-linux-gnu/libatomic.so.1 ]; then\n    cp -a /usr/lib/i386-linux-gnu/libatomic.so.1* lib/\n    echo \"Bundled libatomic for the SA-MP runtime.\"\nelse\n    echo \"WARNING: libatomic1:i386 could not be installed; the server may not start.\"\nfi\n\n# open.mp reads config.json. Pterodactyl passes SERVER_PORT/RCON_PASS at\n# install time, so seed the file correctly for the first boot.\nif [ ! -f config.json ]; then\n    echo \"ERROR: config.json is missing from the open.mp archive.\"\n    exit 1\nfi\n\njq \\\n    --arg name \"${SERVER_NAME:-Venom SA-MP Server}\" \\\n    --arg pw \"${RCON_PASS:-changeme}\" \\\n    --argjson port \"${SERVER_PORT:-7777}\" \\\n    --argjson max \"${MAX_PLAYERS:-50}\" \\\n    '.name = $name\n     | .network.port = $port\n     | .network.bind = \"0.0.0.0\"\n     | .rcon.enable = true\n     | .rcon.password = $pw\n     | .max_players = $max\n     | .pawn.main_scripts = []\n     | .pawn.side_scripts = []' \\\n    config.json > config.json.new\nmv config.json.new config.json\n\n# Keep the classic binary name so existing startup commands and docs work.\n# The wrapper applies the live panel variables on every boot, so changing the\n# port, RCON password, name or player limit in the panel takes effect without a\n# reinstall and without fragile quoting in the startup command.\ncat > samp03svr <<'WRAPPER'\n#!/bin/bash\ncd \"$(dirname \"$0\")\" || exit 1\nexport LD_LIBRARY_PATH=\"$PWD/lib:${LD_LIBRARY_PATH:-}\"\nexec ./omp-server \\\n    -c \"network.bind=0.0.0.0\" \\\n    -c \"network.port=${SERVER_PORT:-7777}\" \\\n    -c \"rcon.enable=true\" \\\n    -c \"rcon.password=${RCON_PASS:-changeme}\" \\\n    -c \"max_players=${MAX_PLAYERS:-50}\" \\\n    -c \"name=${SERVER_NAME:-Venom SA-MP Server}\" \\\n    \"$@\"\nWRAPPER\nchmod +x samp03svr omp-server\n\n# Keep the volume owned by the runtime user, matching how Wings runs the\n# installed server after a reinstall.\nowner=\"$(stat -c '%u:%g' /mnt/server 2>/dev/null || true)\"\nif [ -n \"${owner}\" ]; then\n    chown -R \"${owner}\" /mnt/server 2>/dev/null || true\nfi\n\necho \"Installed open.mp $(cat /mnt/server/VERSION 2>/dev/null || true)\"\necho \"SA-MP is compatible with open.mp; upload your gamemode to gamemodes/ and\"\necho \"add it to config.json (pawn.main_scripts) or the server console.\"\necho \"Installation completed.\"\n",
+      "container": "ghcr.io/parkervcp/installers:debian",
+      "entrypoint": "bash"
+    }
+  },
+  "variables": [
+    {
+      "name": "open.mp version",
+      "description": "open.mp release to install. Leave at latest to use the newest stable release. You can pin a tag such as v1.6.7.3218.",
+      "env_variable": "OMP_VERSION",
+      "default_value": "latest",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|max:32",
+      "field_type": "text"
+    },
+    {
+      "name": "RCON password",
+      "description": "Password for remote console (RCON).",
+      "env_variable": "RCON_PASS",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|max:32",
+      "field_type": "text"
+    },
+    {
+      "name": "Server name",
+      "description": "Name shown in the server browser.",
+      "env_variable": "SERVER_NAME",
+      "default_value": "Venom SA-MP Server",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|max:64",
+      "field_type": "text"
+    },
+    {
+      "name": "Max players",
+      "description": "Maximum number of players allowed on the server.",
+      "env_variable": "MAX_PLAYERS",
+      "default_value": "50",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|integer|between:1,1000",
+      "field_type": "text"
+    },
+    {
+      "name": "Download path",
+      "description": "Optional custom open.mp/SA-MP tar.gz URL. Not user viewable.",
+      "env_variable": "DL_PATH",
+      "default_value": "",
+      "user_viewable": false,
+      "user_editable": false,
+      "rules": "nullable|string",
+      "field_type": "text"
+    }
+  ]
+}

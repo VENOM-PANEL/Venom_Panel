@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta name="color-scheme" content="dark">
+    <title>Venom VPS terminal</title>
+    <link rel="stylesheet" href="/console/xterm.css">
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+            background: #030504;
+        }
+        #term {
+            position: absolute;
+            inset: 0;
+            padding: 8px 10px;
+            background: #030504;
+        }
+        #term .xterm-viewport {
+            background: #030504 !important;
+        }
+        #status {
+            position: fixed;
+            left: 10px;
+            bottom: 10px;
+            z-index: 10;
+            max-width: calc(100% - 20px);
+            padding: 5px 9px;
+            border: 1px solid rgba(140, 230, 0, 0.28);
+            background: rgba(4, 8, 6, 0.9);
+            color: #b9c4bd;
+            font: 10px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            letter-spacing: 0.04em;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        #status.hidden {
+            opacity: 0;
+        }
+        #status.error {
+            border-color: rgba(248, 113, 113, 0.5);
+            color: #fca5a5;
+        }
+        #status.connected {
+            border-color: rgba(140, 230, 0, 0.45);
+            color: #b6f05a;
+        }
+    </style>
+</head>
+<body>
+<div id="term"></div>
+<div id="status">Connecting…</div>
+<script src="/console/xterm.js"></script>
+<script src="/console/xterm-addon-fit.js"></script>
+<script>
+    (function () {
+        var params = new URLSearchParams(
+            window.location.hash.length > 1 ? window.location.hash.slice(1) : window.location.search.slice(1)
+        );
+        var path = params.get('path') || 'console-ws';
+        var token = params.get('token') || '';
+
+        var statusNode = document.getElementById('status');
+        var term = new Terminal({
+            cursorBlink: true,
+            convertEol: true,
+            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
+            fontSize: 13,
+            lineHeight: 1.25,
+            scrollback: 5000,
+            allowTransparency: true,
+            theme: {
+                background: '#030504',
+                foreground: '#cdd6d0',
+                cursor: '#b6f05a',
+                cursorAccent: '#030504',
+                selectionBackground: 'rgba(140, 230, 0, 0.22)',
+                black: '#0b0f0c',
+                red: '#f87171',
+                green: '#b6f05a',
+                yellow: '#fbbf24',
+                blue: '#38bdf8',
+                magenta: '#e879f9',
+                cyan: '#22d3ee',
+                white: '#e5e7eb',
+                brightBlack: '#4b5563',
+                brightRed: '#fca5a5',
+                brightGreen: '#d9f99d',
+                brightYellow: '#fde68a',
+                brightBlue: '#7dd3fc',
+                brightMagenta: '#f0abfc',
+                brightCyan: '#67e8f9',
+                brightWhite: '#ffffff'
+            }
+        });
+
+        var fit = null;
+        if (window.FitAddon && window.FitAddon.FitAddon) {
+            fit = new window.FitAddon.FitAddon();
+            term.loadAddon(fit);
+        }
+
+        term.open(document.getElementById('term'));
+
+        function doFit() {
+            if (!fit) return;
+            try { fit.fit(); } catch (error) { /* the iframe can be hidden while switching tabs */ }
+        }
+
+        doFit();
+        window.addEventListener('resize', doFit);
+
+        var socket = null;
+        var started = false;
+        var retries = 0;
+        var retryTimer = null;
+
+        function setStatus(message, kind) {
+            statusNode.textContent = message;
+            statusNode.className = kind || '';
+            if (kind === 'connected') {
+                window.setTimeout(function () { statusNode.classList.add('hidden'); }, 2200);
+            } else {
+                statusNode.classList.remove('hidden');
+            }
+        }
+
+        function websocketUrl() {
+            var proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
+            var url = proto + '://' + window.location.host + '/' + path;
+            url += (url.indexOf('?') === -1 ? '?' : '&') + 'token=' + encodeURIComponent(token);
+            return url;
+        }
+
+        function scheduleRetry() {
+            if (retryTimer !== null) return;
+            var delay = Math.min(5000, 1200 + retries * 700);
+            retries += 1;
+            setStatus('Disconnected — retrying in ' + Math.round(delay / 1000) + 's…');
+            retryTimer = window.setTimeout(function () {
+                retryTimer = null;
+                connect();
+            }, delay);
+        }
+
+        function connect() {
+            if (socket) {
+                try { socket.close(); } catch (error) { /* already closed */ }
+                socket = null;
+            }
+            setStatus(retries === 0 ? 'Connecting…' : 'Connecting again…');
+
+            try {
+                socket = new WebSocket(websocketUrl());
+            } catch (error) {
+                setStatus('Could not open the console socket.', 'error');
+                scheduleRetry();
+                return;
+            }
+            socket.binaryType = 'arraybuffer';
+
+            socket.onopen = function () {
+                retries = 0;
+                setStatus('Connected', 'connected');
+                doFit();
+                term.focus();
+            };
+
+            socket.onmessage = function (event) {
+                if (typeof event.data === 'string') {
+                    term.write(event.data);
+                } else {
+                    term.write(new Uint8Array(event.data));
+                }
+            };
+
+            socket.onclose = function () {
+                socket = null;
+                setStatus('Console disconnected', 'error');
+                scheduleRetry();
+            };
+
+            socket.onerror = function () {
+                setStatus('Console connection error', 'error');
+            };
+        }
+
+        // websockify bridges the serial port as a raw byte stream: frames must
+        // be binary, text frames are rejected by the proxy.
+        var encoder = window.TextEncoder ? new TextEncoder() : null;
+
+        function sendInput(data) {
+            if (!socket || socket.readyState !== 1) return;
+            if (encoder) {
+                socket.send(encoder.encode(data));
+            } else {
+                var bytes = new Uint8Array(data.length);
+                for (var i = 0; i < data.length; i += 1) bytes[i] = data.charCodeAt(i) & 0xff;
+                socket.send(bytes);
+            }
+        }
+
+        term.onData(sendInput);
+
+        function start(history) {
+            if (started) return;
+            started = true;
+            if (history) term.write(history);
+            connect();
+        }
+
+        function reconnect() {
+            retries = 0;
+            if (retryTimer !== null) {
+                window.clearTimeout(retryTimer);
+                retryTimer = null;
+            }
+            connect();
+        }
+
+        window.addEventListener('message', function (event) {
+            var data = event.data;
+            if (!data || typeof data !== 'object') return;
+            if (data.type === 'venom-history') {
+                start(String(data.text || ''));
+            } else if (data.type === 'venom-input' && socket && socket.readyState === 1) {
+                sendInput(String(data.text || ''));
+            } else if (data.type === 'venom-clear') {
+                term.clear();
+            } else if (data.type === 'venom-reconnect') {
+                reconnect();
+            } else if (data.type === 'venom-focus') {
+                term.focus();
+            }
+        });
+
+        try {
+            window.parent.postMessage({ type: 'venom-console-ready' }, '*');
+        } catch (error) {
+            // Standalone use is fine too.
+        }
+
+        // The panel normally sends the captured serial log first. If it does
+        // not (standalone page), connect immediately.
+        window.setTimeout(function () { start(''); }, 700);
+
+        window.addEventListener('beforeunload', function () {
+            if (retryTimer !== null) window.clearTimeout(retryTimer);
+            if (socket) {
+                try { socket.close(); } catch (error) { /* nothing to clean up */ }
+            }
+        });
+    })();
+</script>
+</body>
+</html>

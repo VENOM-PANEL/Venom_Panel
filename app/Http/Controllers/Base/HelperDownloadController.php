@@ -1,0 +1,42 @@
+<?php
+
+namespace Pterodactyl\Http\Controllers\Base;
+
+use Pterodactyl\Http\Controllers\Controller;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
+/**
+ * Serves the standalone node helper files so agent.py can install the full
+ * Venom stack on a fresh machine without needing a copy of the panel source.
+ *
+ * These files contain no secrets. They are versioned with the panel and can be
+ * fetched from any host that can reach the panel.
+ */
+class HelperDownloadController extends Controller
+{
+    public const FILES = [
+        'venom-vpsd.py' => ['scripts/venom-vpsd.py', 'text/x-python'],
+        'venom-vpsd.service' => ['scripts/venom-vpsd.service', 'text/plain'],
+        'venom-vnc.service' => ['scripts/venom-vnc.service', 'text/plain'],
+        'agent.py' => ['agent.py', 'text/x-python'],
+    ];
+
+    public function __invoke(string $file): BinaryFileResponse
+    {
+        if (!isset(self::FILES[$file])) {
+            abort(404);
+        }
+
+        [$relative, $mime] = self::FILES[$file];
+        $path = base_path($relative);
+        if (!is_file($path)) {
+            abort(404, 'That helper file is not available on this panel.');
+        }
+
+        return response()->file($path, [
+            'Content-Type' => $mime,
+            'Content-Disposition' => 'attachment; filename="' . $file . '"',
+            'Cache-Control' => 'public, max-age=300',
+        ]);
+    }
+}

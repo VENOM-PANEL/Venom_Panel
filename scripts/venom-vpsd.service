@@ -1,0 +1,27 @@
+[Unit]
+Description=Venom VPS helper (real QEMU/KVM virtual machines)
+Documentation=file:///usr/local/lib/venom/venom-vpsd.py
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/lib/venom/venom-vpsd.py
+Restart=always
+RestartSec=3
+Nice=5
+# QEMU guests run in their own sessions; keep them alive across helper
+# restarts/upgrades (the helper re-adopts them from state.json).
+KillMode=process
+# The helper must run as root: it creates qcow2 images and starts QEMU.
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=full
+ReadWritePaths=/var/lib/venom/vps /var/log /etc/venom
+Environment=VENOM_API_PORT=8787
+Environment=VENOM_API_HOST=127.0.0.1
+Environment=VENOM_API_TOKEN_FILE=/etc/venom/vps-api.token
+# /dev/kvm is passed through when the node exposes it.
+
+[Install]
+WantedBy=multi-user.target

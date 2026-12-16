@@ -1,0 +1,54 @@
+{
+  "_comment": "Venom bundled egg. Safe to edit.",
+  "meta": {
+    "version": "PTDL_v2",
+    "update_url": null
+  },
+  "exported_at": "2026-12-04T00:00:00+00:00",
+  "name": "Python Web App",
+  "author": "eggs@venom.local",
+  "description": "Runs a Python web application (Flask, Django, FastAPI) with Gunicorn on the allocated port. Upload requirements.txt and your app module (for example app:app).",
+  "features": null,
+  "docker_images": {
+    "Python 3.12": "ghcr.io/parkervcp/yolks:python_3.12",
+    "Python 3.11": "ghcr.io/parkervcp/yolks:python_3.11",
+    "Python 3.10": "ghcr.io/parkervcp/yolks:python_3.10"
+  },
+  "file_denylist": [],
+  "startup": "if [ -f /home/container/requirements.txt ]; then pip install -r /home/container/requirements.txt; fi; /usr/local/bin/gunicorn --bind 0.0.0.0:${SERVER_PORT} --workers ${WORKERS} --timeout 120 ${APP_MODULE}",
+  "config": {
+    "files": "{}",
+    "startup": "{\n    \"done\": [\n        \"Booting worker\",\n        \"Listening at\",\n        \"Application startup complete\"\n    ]\n}",
+    "logs": "{}",
+    "stop": "^C"
+  },
+  "scripts": {
+    "installation": {
+      "script": "#!/bin/bash\nmkdir -p /mnt/server\ncd /mnt/server\npip install --upgrade pip\nif [ -f requirements.txt ]; then\n    pip install -r requirements.txt\nfi\npip install gunicorn\necho 'Python web app install complete.'\nexit 0",
+      "container": "python:3.12-slim-bookworm",
+      "entrypoint": "bash"
+    }
+  },
+  "variables": [
+    {
+      "name": "Application module",
+      "description": "WSGI/ASGI application in gunicorn syntax, e.g. app:app or myproject.wsgi:application.",
+      "env_variable": "APP_MODULE",
+      "default_value": "app:app",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|max:191",
+      "field_type": "text"
+    },
+    {
+      "name": "Gunicorn workers",
+      "description": "Number of worker processes. Keep low on small servers.",
+      "env_variable": "WORKERS",
+      "default_value": "2",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|integer|between:1,16",
+      "field_type": "text"
+    }
+  ]
+}

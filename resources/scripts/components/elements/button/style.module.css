@@ -1,0 +1,86 @@
+.button {
+    @apply relative inline-flex items-center justify-center px-4 py-2;
+    @apply text-[11px] font-bold uppercase tracking-[0.12em] transition-all duration-100;
+    border-radius: 2px;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+    border: 1px solid transparent;
+
+    /* Sizing Controls */
+    &.small {
+        @apply h-8 px-3 py-0 text-[10px];
+    }
+
+    &.large {
+        @apply px-6 py-3 text-xs;
+    }
+
+    &.secondary {
+        @apply text-gray-50 bg-transparent;
+        border-color: rgba(255, 255, 255, 0.14);
+
+        &:disabled {
+            background: transparent !important;
+        }
+    }
+
+    &:disabled {
+        @apply cursor-not-allowed opacity-50;
+    }
+
+    &.square {
+        @apply h-12 w-12 p-0;
+
+        &.small {
+            @apply h-8 w-8;
+        }
+    }
+
+    &:focus-visible {
+        box-shadow: inset 0 0 0 2px rgba(4, 7, 6, 0.8), 0 0 0 2px rgba(140, 230, 0, 0.4);
+    }
+}
+
+.primary {
+    @apply bg-blue-500 text-gray-900;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+
+    @apply hover:bg-blue-400 active:bg-blue-600;
+
+    &.secondary {
+        @apply bg-transparent text-blue-300;
+        @apply hover:bg-blue-500/10 active:bg-blue-500/20;
+    }
+
+    &:disabled {
+        @apply bg-blue-500/40 text-gray-900/60;
+    }
+}
+
+.text {
+    @apply bg-white/[0.05] text-gray-200;
+    border-color: rgba(255, 255, 255, 0.08);
+    @apply hover:bg-white/[0.09] active:bg-white/[0.12];
+
+    &.secondary {
+        @apply bg-transparent text-gray-400 hover:bg-white/[0.05] hover:text-gray-100;
+    }
+
+    &:disabled {
+        @apply bg-white/[0.03] text-gray-500;
+    }
+}
+
+.danger {
+    @apply bg-red-600 text-gray-50;
+    @apply hover:bg-red-500 active:bg-red-700;
+
+    &.secondary {
+        @apply bg-transparent text-red-300;
+        border-color: rgba(248, 113, 113, 0.25);
+        @apply hover:bg-red-500/10;
+    }
+
+    &:disabled {
+        @apply bg-red-600/40 text-gray-50/60;
+    }
+}

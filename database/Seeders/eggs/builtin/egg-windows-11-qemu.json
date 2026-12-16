@@ -1,0 +1,62 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY VENOM PANEL",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "exported_at": "2026-12-06T04:20:00+00:00",
+    "name": "Windows 11 (QEMU VNC)",
+    "author": "hi@mrbeenopro.site",
+    "description": "Windows 11 desktop in a QEMU virtual machine with browser noVNC. Installs a real Windows qcow2 image (configurable URL), uses KVM when /dev/kvm is exposed by Wings, or falls back to TCG software emulation on noKVM nodes. Needs >= 4 GB RAM and enough disk for the image. First boot can take a long time under TCG.",
+    "features": null,
+    "docker_images": {
+        "Debian (QEMU)": "ghcr.io/pterodactyl/yolks:debian"
+    },
+    "file_denylist": [],
+    "startup": "./start.sh",
+    "config": {
+        "files": "{}",
+        "startup": "{\"done\": \"Starting noVNC server\"}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/bash\n# Windows 11 (QEMU/noVNC) installer.\n# Based on mrbeeenopro/lemem_windows. Pins upstream start.sh, replaces the dead\n# image source with a configurable URL, validates the qcow2 image, and patches\n# QEMU for KVM (when /dev/kvm exists) or a TCG fallback.\nset -eu\n\necho \"===========================================\"\necho \" Windows 11 VM (QEMU + noVNC) installer\"\necho \"===========================================\"\necho \"Needs >= 4 GB RAM and enough disk for the Windows image.\"\necho \"KVM is used when /dev/kvm is exposed by Wings; otherwise QEMU uses TCG.\"\n\nexport DEBIAN_FRONTEND=noninteractive\napt-get update -qq >/dev/null 2>&1 || true\napt-get install -y -qq ca-certificates curl wget jq file p7zip-full unzip python3 >/dev/null 2>&1 || true\n\nmkdir -p /mnt/server\ncd /mnt/server\n\nSTART_URL=\"\"\nfor url in \\\n    \"https://raw.githubusercontent.com/mrbeeenopro/lemem_windows/main/start.sh\" \\\n    \"https://mrbeeenopro.github.io/lemem_windows/start.sh\"\ndo\n    echo \"Fetching ${url}\"\n    if curl -fsSL --retry 3 --retry-delay 2 -o start.sh.tmp \"${url}\"; then\n        if grep -q 'qemu-system-x86_64' start.sh.tmp && bash -n start.sh.tmp; then\n            mv start.sh.tmp start.sh\n            START_URL=\"${url}\"\n            break\n        fi\n    fi\n    rm -f start.sh.tmp\ndone\n\nif [ -z \"${START_URL}\" ] || [ ! -s start.sh ]; then\n    echo \"ERROR: could not download a valid start.sh from the lemem_windows project.\"\n    exit 1\nfi\nchmod +x start.sh\n\nIMAGE_URL=\"${WINDOWS_IMAGE_URL:-https://archive.org/download/windows-11-26h2-full-qemu/Windows11v26H2Full.zip}\"\nIMAGE_URL=\"$(printf '%s' \"$IMAGE_URL\" | tr -d '\\r' | xargs)\"\n[ -n \"$IMAGE_URL\" ] || { echo \"ERROR: WINDOWS_IMAGE_URL is empty.\"; exit 1; }\n\ndownload_image() {\n    local url=\"$1\" out=\"$2\"\n    echo \"Downloading Windows image: $url\"\n    curl -fL --retry 5 --retry-delay 3 -C - -o \"$out\" \"$url\"\n}\n\nextract_qcow2_from_zip() {\n    local zip=\"$1\" inner\n    inner=$(unzip -Z1 \"$zip\" 2>/dev/null | grep -i '\\.qcow2$' | head -n 1 || true)\n    if [ -z \"$inner\" ]; then\n        inner=$(7z l -ba \"$zip\" 2>/dev/null | awk '{print $NF}' | grep -i '\\.qcow2$' | head -n 1 || true)\n    fi\n    [ -n \"$inner\" ] || { echo \"ERROR: no .qcow2 file found inside $zip\"; exit 1; }\n    echo \"Extracting $inner\"\n    rm -f windows11.qcow2\n    if unzip -p \"$zip\" \"$inner\" > windows11.qcow2.tmp 2>/dev/null; then\n        mv windows11.qcow2.tmp windows11.qcow2\n    else\n        rm -f windows11.qcow2.tmp\n        7z x -so \"$zip\" \"$inner\" > windows11.qcow2.tmp\n        mv windows11.qcow2.tmp windows11.qcow2\n    fi\n}\n\nensure_image() {\n    if [ -s windows11.qcow2 ]; then\n        if printf 'QFI' | cmp -s -n 3 - windows11.qcow2; then\n            echo \"windows11.qcow2 already present and looks valid.\"\n            return 0\n        fi\n        echo \"Existing windows11.qcow2 is not a qcow2 image; re-downloading.\"\n        rm -f windows11.qcow2\n    fi\n\n    local tmp=\"windows11.download\"\n    case \"$IMAGE_URL\" in\n        *.zip|*.ZIP) tmp=\"windows11.zip\" ;;\n        *.7z|*.7Z) tmp=\"windows11.7z\" ;;\n        *.qcow2|*.QCOW2) tmp=\"windows11.qcow2\" ;;\n    esac\n\n    if [ \"$tmp\" = \"windows11.qcow2\" ]; then\n        download_image \"$IMAGE_URL\" \"$tmp\"\n    else\n        download_image \"$IMAGE_URL\" \"$tmp\"\n        case \"$tmp\" in\n            *.zip)\n                extract_qcow2_from_zip \"$tmp\"\n                rm -f \"$tmp\"\n                ;;\n            *.7z)\n                local inner\n                inner=$(7z l -ba \"$tmp\" | awk '{print $NF}' | grep -i '\\.qcow2$' | head -n 1 || true)\n                [ -n \"$inner\" ] || { echo \"ERROR: no .qcow2 found inside $tmp\"; exit 1; }\n                7z x -so \"$tmp\" \"$inner\" > windows11.qcow2.tmp\n                mv windows11.qcow2.tmp windows11.qcow2\n                rm -f \"$tmp\"\n                ;;\n            *)\n                if printf 'QFI' | cmp -s -n 3 - \"$tmp\"; then\n                    mv \"$tmp\" windows11.qcow2\n                else\n                    echo \"ERROR: downloaded file is not a qcow2 image.\"\n                    exit 1\n                fi\n                ;;\n        esac\n    fi\n\n    if ! printf 'QFI' | cmp -s -n 3 - windows11.qcow2; then\n        echo \"ERROR: windows11.qcow2 is missing or invalid.\"\n        exit 1\n    fi\n}\n\nensure_image\n\n# The image is already at the server root, which is the QEMU working directory.\n# Do not pre-create noVNC1: the upstream bootstrap clones that directory.\n\n# Patch the upstream start.sh.\npython3 - <<'PY2'\nfrom pathlib import Path\nimport re\n\np = Path('start.sh')\ns = p.read_text()\n\nold = \"  wget https://cdn.bosd.io.vn/windows11.qcow2 && \\\\\\n  echo 'change vnc password' > /home/container/qemu_cmd.txt && \\\\\\n  echo '$user_passwd' > /home/container/vnc_raw_passwd.txt && \\\\\\n  cat /home/container/vnc_raw_passwd.txt >> /home/container/qemu_cmd.txt\\\" || die\\n\"\nnew = '''  if [ ! -s /home/container/windows11.qcow2 ] && [ -s /home/container/noVNC1/windows11.qcow2 ]; then\n    cp /home/container/noVNC1/windows11.qcow2 /home/container/windows11.qcow2\n  fi\n  if [ ! -s /home/container/windows11.qcow2 ]; then\n    echo 'windows11.qcow2 is missing. Reinstall the server or set WINDOWS_IMAGE_URL.'\n    exit 1\n  fi\n  echo 'change vnc password' > /home/container/qemu_cmd.txt && \\\\\n  echo \"$user_passwd\" > /home/container/vnc_raw_passwd.txt && \\\\\n  cat /home/container/vnc_raw_passwd.txt >> /home/container/qemu_cmd.txt\" || die\n'''\nif old in s:\n    s = s.replace(old, new)\nelse:\n    s2, n = re.subn(r\"(?m)^\\s*wget https://cdn\\.bosd\\.io\\.vn/windows11\\.qcow2 && \\\\\\\\\\n\", \"\", s)\n    if n == 0:\n        raise SystemExit('could not patch image download in start.sh')\n    s = s2\n\n# Make sure the Alpine rootfs gets an UEFI firmware for Windows 11 images.\nneedle = 'qemu qemu-img qemu-system-x86_64 ' + chr(92) + chr(10)\nreplacement = 'qemu qemu-img qemu-system-x86_64 ovmf ' + chr(92) + chr(10)\ns = s.replace(needle, replacement)\n\nold_qemu = '''  $DOCKER_RUN \"qemu-system-x86_64 -m \"$VM_MEMORY\" -smp $(nproc --all) -cpu EPYC-Milan -nic user,hostfwd=tcp::\"$RDP_PORT\"-:3389 -drive file=windows11.qcow2 -drive file=fat:rw:shared -usbdevice tablet -display vnc=127.0.0.1:1,password -monitor stdio < qemu_cmd.txt\"'''\nnew_qemu = '''  KVM_ARGS=\"\"\n  if [ -e /dev/kvm ]; then\n    KVM_ARGS=\"-enable-kvm -cpu host\"\n  else\n    KVM_ARGS=\"-accel tcg,thread=multi -cpu max\"\n  fi\n  BIOS_ARGS=\"\"\n  for code in \"$HOME/usr/share/OVMF/OVMF_CODE.fd\" \"$HOME/usr/share/OVMF/OVMF_CODE_4M.fd\" \"$HOME/usr/share/ovmf/OVMF.fd\"; do\n    if [ -f \"$code\" ]; then\n      vars=\"$(dirname \"$code\")/OVMF_VARS.fd\"\n      [ -f \"$vars\" ] || vars=\"$(dirname \"$code\")/OVMF_VARS_4M.fd\"\n      if [ -f \"$vars\" ] && [ ! -f \"$HOME/OVMF_VARS.fd\" ]; then\n        cp \"$vars\" \"$HOME/OVMF_VARS.fd\"\n      fi\n      if [ -f \"$HOME/OVMF_VARS.fd\" ]; then\n        BIOS_ARGS=\"-drive if=pflash,format=raw,readonly=on,file=$code -drive if=pflash,format=raw,file=$HOME/OVMF_VARS.fd\"\n      else\n        BIOS_ARGS=\"-bios $code\"\n      fi\n      break\n    fi\n  done\n  $DOCKER_RUN \"qemu-system-x86_64 $KVM_ARGS $BIOS_ARGS -m \\\\\"$VM_MEMORY\\\\\" -smp $(nproc --all) -machine q35,usb=on -nic user,hostfwd=tcp::\\\\\"$RDP_PORT\\\\\"-:3389,model=e1000 -drive file=windows11.qcow2,if=ide,cache=unsafe,discard=unmap -drive file=fat:rw:shared -usbdevice tablet -display vnc=127.0.0.1:1,password -monitor stdio < qemu_cmd.txt\"'''\nif old_qemu not in s:\n    raise SystemExit('could not patch qemu command in start.sh')\ns = s.replace(old_qemu, new_qemu)\np.write_text(s)\nprint('start.sh patched')\nPY2\n\necho \"Installed start.sh from ${START_URL}\"\necho \"Windows image ready: $(ls -lh windows11.qcow2 | awk '{print $5}')\"\necho \"Installation completed.\"\n",
+            "container": "ghcr.io/parkervcp/installers:debian",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "VM memory (MB)",
+            "description": "RAM allocated to the Windows VM. The node should have at least this much free memory plus QEMU overhead (about 35%).",
+            "env_variable": "VM_MEMORY",
+            "default_value": "4096",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:2048,32768",
+            "field_type": "text"
+        },
+        {
+            "name": "RDP port",
+            "description": "Port forwarded to Windows Remote Desktop inside the VM.",
+            "env_variable": "RDP_PORT",
+            "default_value": "3389",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:1024,65535",
+            "field_type": "text"
+        },
+        {
+            "name": "Windows image URL",
+            "description": "Direct URL to a Windows qcow2 image, or a .zip/.7z containing one. The installer validates the qcow2 magic and can resume downloads.",
+            "env_variable": "WINDOWS_IMAGE_URL",
+            "default_value": "https://archive.org/download/windows-11-26h2-full-qemu/Windows11v26H2Full.zip",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:2048",
+            "field_type": "text"
+        }
+    ]
+}

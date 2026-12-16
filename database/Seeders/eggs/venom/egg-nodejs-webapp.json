@@ -1,0 +1,54 @@
+{
+  "_comment": "Venom bundled egg. Safe to edit.",
+  "meta": {
+    "version": "PTDL_v2",
+    "update_url": null
+  },
+  "exported_at": "2026-12-04T00:00:00+00:00",
+  "name": "Node.js Web App",
+  "author": "eggs@venom.local",
+  "description": "Runs a Node.js web application or API with npm. Upload your project (package.json) and Venom installs production dependencies and starts it on the allocated port.",
+  "features": null,
+  "docker_images": {
+    "Node.js 21": "ghcr.io/parkervcp/yolks:nodejs_21",
+    "Node.js 20": "ghcr.io/parkervcp/yolks:nodejs_20",
+    "Node.js 18": "ghcr.io/parkervcp/yolks:nodejs_18"
+  },
+  "file_denylist": [],
+  "startup": "if [ -f /home/container/package.json ]; then /usr/local/bin/npm install --omit=dev; fi; if [ -n \"{{START_COMMAND}}\" ]; then eval {{START_COMMAND}}; else /usr/local/bin/npm start; fi",
+  "config": {
+    "files": "{}",
+    "startup": "{\n    \"done\": [\n        \"ready\",\n        \"listening on\",\n        \"server started\",\n        \"started\"\n    ]\n}",
+    "logs": "{}",
+    "stop": "^C"
+  },
+  "scripts": {
+    "installation": {
+      "script": "#!/bin/bash\nmkdir -p /mnt/server\ncd /mnt/server\nif [ -f package.json ]; then\n    echo 'Installing production dependencies...'\n    npm install --omit=dev || npm install\nfi\necho 'Node.js web app install complete.'\nexit 0",
+      "container": "node:20-bookworm-slim",
+      "entrypoint": "bash"
+    }
+  },
+  "variables": [
+    {
+      "name": "Start command",
+      "description": "Optional custom start command. Leave empty to use `npm start`.",
+      "env_variable": "START_COMMAND",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string|max:255",
+      "field_type": "text"
+    },
+    {
+      "name": "Node environment",
+      "description": "NODE_ENV passed to the application.",
+      "env_variable": "NODE_ENV",
+      "default_value": "production",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|in:production,development,test",
+      "field_type": "text"
+    }
+  ]
+}

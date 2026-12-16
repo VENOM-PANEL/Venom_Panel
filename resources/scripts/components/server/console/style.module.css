@@ -1,0 +1,48 @@
+.terminal {
+    @apply flex w-full flex-col;
+}
+
+.container {
+    @apply overflow-hidden bg-[#040706] px-2 pb-1 pt-2 font-mono text-sm;
+    background-image: repeating-linear-gradient(
+        0deg,
+        rgba(140, 230, 0, 0.016) 0px,
+        rgba(140, 230, 0, 0.016) 1px,
+        transparent 1px,
+        transparent 4px
+    );
+
+    & #terminal {
+        @apply h-full;
+
+        &::-webkit-scrollbar-track {
+            @apply w-2;
+        }
+
+        &::-webkit-scrollbar-thumb {
+            @apply bg-gray-900;
+        }
+    }
+}
+
+.stat_block {
+    @apply relative flex items-center border border-white/[0.06] bg-[#08110c] px-3 py-2 md:p-3;
+
+    & > .status_bar {
+        @apply absolute left-0 top-0 h-full w-[2px];
+    }
+
+    & > .icon {
+        @apply mr-3 hidden h-10 w-10 flex-shrink-0 items-center justify-center bg-white/[0.03] text-neutral-300;
+        @apply transition-colors duration-500;
+        @apply sm:flex;
+
+        & > svg {
+            @apply m-auto h-5 w-5;
+        }
+    }
+}
+
+.chart_container {
+    @apply relative overflow-hidden border border-white/[0.06] bg-[#08110c] pt-1;
+}

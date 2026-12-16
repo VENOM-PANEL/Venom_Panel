@@ -1,0 +1,25 @@
+[Unit]
+Description=Venom VNC WebSocket bridge (browser console)
+Documentation=file:///var/www/venom/scripts/venom-vnc.service
+After=network-online.target
+Wants=network-online.target
+PartOf=venom-vpsd.service
+
+[Service]
+Type=simple
+# QEMU binds VNC to 127.0.0.1 only. websockify reads one-ticket-per-file
+# routing entries created by the panel under vnc-tokens/.
+ExecStart=/usr/bin/websockify \
+    --token-plugin=TokenFile \
+    --token-source=/var/lib/venom/vps/vnc-tokens \
+    127.0.0.1:6081
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=full
+ReadOnlyPaths=/var/lib/venom/vps/vnc-tokens
+
+[Install]
+WantedBy=multi-user.target
