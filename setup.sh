@@ -866,10 +866,10 @@ EOF
     rm -f /etc/nginx/sites-enabled/default
     nginx -t
     systemctl enable --now "php${PHP_VER}-fpm"
-    systemctl reload nginx
+    systemctl enable --now nginx
 else
     log "  + write $NGINX_CONF (root $APP_DIR/public, server_name $SERVER_NAME)"
-    log "  + enable php${PHP_VER}-fpm and reload nginx"
+    log "  + enable php${PHP_VER}-fpm and nginx"
 fi
 
 # ---------------------------------------------------------------------------
@@ -1113,7 +1113,7 @@ run "$PHP_BIN" artisan config:cache
 run "$PHP_BIN" artisan route:cache
 run "$PHP_BIN" artisan view:cache
 run systemctl restart "php${PHP_VER}-fpm"
-run systemctl reload nginx
+run systemctl enable --now nginx
 run systemctl restart "$QUEUE_SERVICE"
 
 # ---------------------------------------------------------------------------
