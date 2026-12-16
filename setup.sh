@@ -670,6 +670,20 @@ fi
 # ---------------------------------------------------------------------------
 # Composer dependencies + migrations
 # ---------------------------------------------------------------------------
+# Composer post-autoload scripts boot Laravel, which resolves the view
+# compiler and fails with "Please provide a valid cache path" if the empty
+# runtime directories are missing from a source archive.
+step "Runtime directories"
+run install -d -m 0775 -o "$WEB_USER" -g "$WEB_USER" \
+    "$APP_DIR/bootstrap/cache" \
+    "$APP_DIR/storage/logs" \
+    "$APP_DIR/storage/framework/cache/data" \
+    "$APP_DIR/storage/framework/sessions" \
+    "$APP_DIR/storage/framework/views" \
+    "$APP_DIR/storage/framework/testing" \
+    "$APP_DIR/storage/app/public" \
+    "$APP_DIR/public/avatars"
+
 step "Installing panel dependencies"
 
 run env COMPOSER_ALLOW_SUPERUSER=1 composer install \
