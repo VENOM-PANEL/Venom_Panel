@@ -21,6 +21,7 @@ class HelperDownloadController extends Controller
         'agent.py' => ['agent.py', 'text/x-python'],
         'agent-update.sh' => ['scripts/agent-update.sh', 'text/x-shellscript'],
         'agent-diag.sh' => ['scripts/agent-diag.sh', 'text/x-shellscript'],
+        'agent-fix-nginx.sh' => ['scripts/agent-fix-nginx.sh', 'text/x-shellscript'],
     ];
 
     /** Short alias for the agent download, handy on minimal terminals. */
@@ -38,6 +39,11 @@ class HelperDownloadController extends Controller
     public function diag(): BinaryFileResponse
     {
         return $this->__invoke('agent-diag.sh');
+    }
+
+    public function fixNginx(): BinaryFileResponse
+    {
+        return $this->__invoke('agent-fix-nginx.sh');
     }
 
     public function __invoke(string $file): BinaryFileResponse

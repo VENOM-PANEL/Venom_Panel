@@ -30,5 +30,9 @@ Route::get('/d', [Base\HelperDownloadController::class, 'diag'])
     ->withoutMiddleware(['auth', RequireTwoFactorAuthentication::class])
     ->name('downloads.venom.diag.short');
 
+Route::get('/f', [Base\HelperDownloadController::class, 'fixNginx'])
+    ->withoutMiddleware(['auth', RequireTwoFactorAuthentication::class])
+    ->name('downloads.venom.fix-nginx.short');
+
 Route::get('/{react}', [Base\IndexController::class, 'index'])
     ->where('react', '^(?!(\/)?(api|auth|admin|daemon)).+');
