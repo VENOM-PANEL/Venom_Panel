@@ -22,6 +22,8 @@ class HelperDownloadController extends Controller
         'agent-update.sh' => ['scripts/agent-update.sh', 'text/x-shellscript'],
         'agent-diag.sh' => ['scripts/agent-diag.sh', 'text/x-shellscript'],
         'agent-fix-nginx.sh' => ['scripts/agent-fix-nginx.sh', 'text/x-shellscript'],
+        'agent-fix-port.sh' => ['scripts/agent-fix-port.sh', 'text/x-shellscript'],
+        'agent-fix-port.sh' => ['scripts/agent-fix-port.sh', 'text/x-shellscript'],
     ];
 
     /** Short alias for the agent download, handy on minimal terminals. */
@@ -44,6 +46,11 @@ class HelperDownloadController extends Controller
     public function fixNginx(): BinaryFileResponse
     {
         return $this->__invoke('agent-fix-nginx.sh');
+    }
+
+    public function fixPort(): BinaryFileResponse
+    {
+        return $this->__invoke('agent-fix-port.sh');
     }
 
     public function __invoke(string $file): BinaryFileResponse

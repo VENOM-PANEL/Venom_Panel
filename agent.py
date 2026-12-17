@@ -1640,8 +1640,12 @@ def command_update(args: argparse.Namespace) -> int:
     if CONFIG_FILE.is_file():
         # Refresh the single-port nginx template so VPS console routes and
         # helper routes stay in sync with the current agent version.
-        _, _, configured_port = extract_token_from_config(CONFIG_FILE)
-        configure_unified_port(configured_port or DEFAULT_DAEMON_PORT)
+        state = load_state()
+        public_port = int(args.daemon_port or state.get("daemon_port") or DEFAULT_DAEMON_PORT)
+        # Never reuse the internal Wings port as the public nginx port.
+        if public_port == INTERNAL_DAEMON_PORT:
+            public_port = DEFAULT_DAEMON_PORT
+        configure_unified_port(public_port)
     if systemd_available():
         run(["systemctl", "restart", "wings"], check=False)
         time.sleep(2)
