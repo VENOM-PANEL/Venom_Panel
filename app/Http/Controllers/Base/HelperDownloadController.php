@@ -20,6 +20,7 @@ class HelperDownloadController extends Controller
         'venom-vnc.service' => ['scripts/venom-vnc.service', 'text/plain'],
         'agent.py' => ['agent.py', 'text/x-python'],
         'agent-update.sh' => ['scripts/agent-update.sh', 'text/x-shellscript'],
+        'agent-diag.sh' => ['scripts/agent-diag.sh', 'text/x-shellscript'],
     ];
 
     /** Short alias for the agent download, handy on minimal terminals. */
@@ -32,6 +33,11 @@ class HelperDownloadController extends Controller
     public function updater(): BinaryFileResponse
     {
         return $this->__invoke('agent-update.sh');
+    }
+
+    public function diag(): BinaryFileResponse
+    {
+        return $this->__invoke('agent-diag.sh');
     }
 
     public function __invoke(string $file): BinaryFileResponse
