@@ -45,3 +45,7 @@ resources/lang/locales.js
 /public/build
 /public/hot
 result
+
+# user uploads
+/public/avatars/*
+!/public/avatars/.gitkeep
