@@ -955,7 +955,7 @@ def vps_packages() -> List[str]:
             packages.append("openssh-client")
         if not have("sshpass"):
             packages.append("sshpass")
-        if not have("mount"):
+        if not have("mount") or not have("losetup") or not have("sfdisk"):
             packages.append("util-linux")
         return packages
 
@@ -973,6 +973,8 @@ def vps_packages() -> List[str]:
 
 
 def install_vps_packages() -> None:
+    if have("modprobe"):
+        run(["modprobe", "nbd"], check=False, timeout=30)
     packages = vps_packages()
     if not packages:
         detail("QEMU, OVMF, noVNC and websockify are already available.")

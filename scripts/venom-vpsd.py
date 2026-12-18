@@ -1067,6 +1067,9 @@ def build_seed(directory: Path, config: dict, password: str, ssh_key: str) -> No
 
 
 def free_nbd() -> str | None:
+    if not Path("/dev/nbd0").exists() and shutil.which("modprobe"):
+        # Many minimal VPS kernels ship the nbd module but do not load it.
+        run(["modprobe", "nbd"], timeout=30)
     for index in range(16):
         device = f"/dev/nbd{index}"
         if not Path(device).exists():
@@ -1079,6 +1082,106 @@ def free_nbd() -> str | None:
             pass
         return device
     return None
+
+
+def root_partition_offset(raw_path: Path) -> int | None:
+    """Find the largest Linux partition in a flattened disk image."""
+    sfdisk = shutil.which("sfdisk")
+    if not sfdisk:
+        return None
+    try:
+        result = run([sfdisk, "--json", str(raw_path)], timeout=90)
+        if result.returncode != 0:
+            return None
+        table = json.loads(result.stdout or "{}").get("partitiontable", {})
+        candidates: list[tuple[int, int]] = []
+        for part in table.get("partitions", []):
+            start = int(part.get("start") or 0)
+            size = int(part.get("size") or 0)
+            if start > 0 and size > 0:
+                candidates.append((size, start))
+        if not candidates:
+            return None
+        return max(candidates)[1] * 512
+    except (ValueError, TypeError, OSError, subprocess.SubprocessError):
+        return None
+
+
+def prepare_linux_disk_raw(directory: Path, config: dict, password: str, ssh_key: str) -> bool:
+    """Inject guest config through a loop mount when qemu-nbd is unavailable.
+
+    qemu-nbd needs /dev/nbd*, which is missing on many VPS kernels. Flattening
+    the sparse qcow2 overlay and looping the root partition works with the
+    ordinary loop driver and keeps SSH, hostname and password provisioning
+    reliable on remote nodes.
+    """
+    raw_path = directory / "disk.raw.tmp"
+    converted_path = directory / "disk.qcow2.tmp"
+    disk_path = directory / "disk.qcow2"
+    loop_device = ""
+    mount_dir = directory / "guest-mnt"
+    mounted = False
+    injected = False
+    try:
+        result = run([
+            qemu_img(), "convert", "-f", "qcow2", "-O", "raw",
+            str(directory / "disk.qcow2"), str(raw_path),
+        ], timeout=900)
+        if result.returncode != 0 or not raw_path.exists():
+            log("raw disk conversion failed: " + (result.stderr or result.stdout)[:300])
+            return False
+        offset = root_partition_offset(raw_path)
+        if not offset:
+            log("could not locate the guest root partition in the raw disk")
+            return False
+        result = run([
+            "losetup", "--find", "--show", "--offset", str(offset), str(raw_path),
+        ], timeout=60)
+        loop_device = (result.stdout or "").strip()
+        if result.returncode != 0 or not loop_device:
+            log("losetup failed: " + (result.stderr or result.stdout)[:300])
+            return False
+        mount_dir.mkdir(exist_ok=True)
+        if run(["mount", "-o", "rw", loop_device, str(mount_dir)], timeout=60).returncode != 0:
+            log("could not loop-mount the guest root filesystem")
+            return False
+        mounted = True
+        inject_guest_config(mount_dir, config, password, ssh_key)
+        injected = True
+    except Exception as exc:  # noqa: BLE001
+        log(f"raw guest configuration failed: {exc}")
+        return False
+    finally:
+        if mounted:
+            run(["sync"], timeout=60)
+            if run(["umount", str(mount_dir)], timeout=60).returncode != 0:
+                run(["umount", "-l", str(mount_dir)], timeout=60)
+        if loop_device:
+            run(["losetup", "-d", loop_device], timeout=60)
+
+    if injected and raw_path.exists():
+        # The injected changes live in the flattened copy; write them
+        # back before removing it, otherwise the qcow2 stays untouched.
+        result = run([
+            qemu_img(), "convert", "-f", "raw", "-O", "qcow2",
+            str(raw_path), str(converted_path),
+        ], timeout=900)
+        if result.returncode == 0 and converted_path.exists():
+            try:
+                os.replace(converted_path, disk_path)
+            except OSError as exc:
+                raw_path.unlink(missing_ok=True)
+                converted_path.unlink(missing_ok=True)
+                log(f"could not replace the provisioned disk: {exc}")
+                return False
+        else:
+            raw_path.unlink(missing_ok=True)
+            converted_path.unlink(missing_ok=True)
+            log("raw-to-qcow2 conversion failed: " + (result.stderr or result.stdout)[:300])
+            return False
+    raw_path.unlink(missing_ok=True)
+    converted_path.unlink(missing_ok=True)
+    return injected
 
 
 def wait_for_partitions(device: str, timeout: int = 20) -> list[str]:
@@ -1315,48 +1418,54 @@ def inject_guest_config(root: Path, config: dict, password: str, ssh_key: str) -
     )
 
 
-def prepare_linux_disk(directory: Path, config: dict, password: str, ssh_key: str) -> None:
-    """Mount the fresh overlay and inject guest credentials/host keys."""
+def prepare_linux_disk(directory: Path, config: dict, password: str, ssh_key: str) -> bool:
+    """Mount the fresh overlay and inject guest credentials/host keys.
+
+    Falls back to a loop-mounted raw copy on nodes without /dev/nbd so remote
+    VPS guests always boot with the right hostname, user and SSH server.
+    """
     if config.get("os") == "windows":
-        return
+        return True
     nbd_binary = shutil.which("qemu-nbd")
-    if not nbd_binary:
-        log("qemu-nbd is not installed; skipping guest configuration")
-        return
-    device = free_nbd()
+    device = None if os.environ.get("VENOM_DISABLE_NBD") == "1" else (free_nbd() if nbd_binary else None)
     if not device:
-        log("no free nbd device; skipping guest configuration")
-        return
+        log("qemu-nbd/nbd device unavailable; using the raw loop fallback")
+        return prepare_linux_disk_raw(directory, config, password, ssh_key)
 
     mount_dir = directory / "guest-mnt"
     mount_dir.mkdir(exist_ok=True)
     attached = False
     mounted = False
+    success = False
+    fallback = False
     try:
         result = run([nbd_binary, "--connect=" + device, "--format=qcow2", str(directory / "disk.qcow2")], timeout=60)
         if result.returncode != 0:
             log("qemu-nbd attach failed: " + (result.stderr or result.stdout)[:300])
-            return
-        attached = True
+            fallback = True
+        else:
+            attached = True
 
-        candidates = wait_for_partitions(device)
-        if not candidates:
-            candidates = [device]
-        for partition in candidates:
-            if run(["mount", "-o", "rw", partition, str(mount_dir)], timeout=60).returncode != 0:
-                continue
-            if (mount_dir / "etc/os-release").exists():
-                mounted = True
-                break
-            run(["umount", str(mount_dir)], timeout=60)
+            candidates = wait_for_partitions(device)
+            if not candidates:
+                candidates = [device]
+            for partition in candidates:
+                if run(["mount", "-o", "rw", partition, str(mount_dir)], timeout=60).returncode != 0:
+                    continue
+                if (mount_dir / "etc/os-release").exists():
+                    mounted = True
+                    break
+                run(["umount", str(mount_dir)], timeout=60)
 
-        if not mounted:
-            log("could not find the guest root filesystem; skipping guest configuration")
-            return
-
-        inject_guest_config(mount_dir, config, password, ssh_key)
+            if not mounted:
+                log("could not find the guest root filesystem via nbd; using the raw loop fallback")
+                fallback = True
+            else:
+                inject_guest_config(mount_dir, config, password, ssh_key)
+                success = True
     except Exception as exc:  # noqa: BLE001
         log(f"guest configuration failed: {exc}")
+        fallback = True
     finally:
         if mounted:
             run(["sync"], timeout=60)
@@ -1368,6 +1477,9 @@ def prepare_linux_disk(directory: Path, config: dict, password: str, ssh_key: st
             mount_dir.rmdir()
         except OSError:
             pass
+    if fallback and not success:
+        return prepare_linux_disk_raw(directory, config, password, ssh_key)
+    return success
 
 
 def firmware_args(directory: Path) -> list[str]:
@@ -1625,7 +1737,8 @@ def reinstall_instance(instance_uuid: str, op_id: str, payload: dict | None = No
     build_seed(directory, config, password, ssh_key)
     if config.get("os") == "linux":
         op_update(op_id, message="Writing guest credentials and SSH host keys")
-        prepare_linux_disk(directory, config, password, ssh_key)
+        if not prepare_linux_disk(directory, config, password, ssh_key):
+            raise RuntimeError("could not inject guest credentials/hostname into the disk image")
         write_credentials(directory, str(config.get("username") or "venom"), password)
     op_update(op_id, message="Starting QEMU")
     start_instance(instance_uuid)
@@ -1803,7 +1916,8 @@ def create_instance(payload: dict, op_id: str) -> dict:
 
         if os_kind == "linux":
             op_update(op_id, message="Writing guest credentials and SSH host keys")
-            prepare_linux_disk(directory, config, password, ssh_key)
+            if not prepare_linux_disk(directory, config, password, ssh_key):
+                raise RuntimeError("could not inject guest credentials/hostname into the disk image")
             op_update(op_id, message="Building the cloud-init seed")
             build_seed(directory, config, password, ssh_key)
             write_credentials(directory, str(config.get("username") or "venom"), password)
@@ -2006,6 +2120,21 @@ def tunnel_start(instance_uuid: str, payload: dict | None = None) -> dict:
         )
         if not monitor_command(directory, f"hostfwd_add net0 tcp:127.0.0.1:{forward_port}-:{guest_port}"):
             raise RuntimeError("could not add the port forward inside the virtual machine")
+
+    # A tunnel to a guest service that is not listening only produces a dead
+    # public URL and "connection timeout" for the user. Fail with a clear
+    # reason instead of advertising a broken forward.
+    try:
+        with socket.create_connection(("127.0.0.1", forward_port), timeout=6):
+            pass
+    except OSError:
+        if not managed_port and instance_running(instance_uuid):
+            monitor_command(directory, f"hostfwd_remove net0 tcp:127.0.0.1:{forward_port}")
+        service = "RDP" if guest_port == 3389 else ("SSH" if guest_port == 22 else "service")
+        raise RuntimeError(
+            f"the guest {service} service is not listening on port {guest_port}; "
+            "start it inside the VPS (or reinstall the VPS) before opening a tunnel"
+        )
 
     ssh_bin = shutil.which("ssh") or "/usr/bin/ssh"
     log_path = directory / "tunnel.log"
@@ -2646,6 +2775,13 @@ class NodeApiHandler(BaseHTTPRequestHandler):
                 return
             if method == "GET" and path in {"/queue-position", "/api/vps/queue-position"}:
                 self._send(200, {"ok": True, "queue": queue_position(str(query.get("operation") or ""))})
+                return
+            if method == "GET" and path in {"/logs", "/api/vps/logs"}:
+                try:
+                    lines = max(1, min(int(query.get("lines") or 200), 2000))
+                except ValueError:
+                    lines = 200
+                self._send(200, {"ok": True, "logs": tail_text(LOG, lines * 200)})
                 return
 
             if method != "POST":

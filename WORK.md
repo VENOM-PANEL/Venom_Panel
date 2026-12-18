@@ -405,3 +405,63 @@ with spaces or long lines could not run `agent.py update`. Added
 `GET /u` serving `scripts/agent-update.sh`, which re-downloads the agent and
 runs the update locally. On the node: `{curl,-fsSL,http://32.236.84.125/u,-ou}`,
 `{chmod,+x,u}`, `./u`.
+
+## 12. Remote VPS login/hostname/tunnel fix (2026-12-17)
+
+### 12.1 Symptom (node 2, Debian 12, no KVM/TCG)
+
+- User report: remote VPS login fails with shown user/pass, hostname shows
+  `localhost`, tunnel gives connection timeout.
+- Live evidence from node-2 VM `Tedr` (`689149e6-...`): serial log showed
+  `Hostname set to <localhost>`, repeated `ssh.service FAILED` (no host keys),
+  `localhost login:` prompt, and cloud-init finished with
+  `Datasource DataSourceNone`. `guest/exec` over node loopback returned
+  `Connection timed out during banner exchange` because sshd never came up.
+
+### 12.2 Root cause
+
+The Debian cloud image booted without usable cloud-init datasource and without
+SSH host keys on this remote node. The old provisioning path depended on
+cloud-init and `qemu-nbd` for offline injection. On nodes where
+`qemu-nbd`/`/dev/nbd*` is unavailable (common on VPS kernels) injection was
+skipped (`qemu-nbd attach failed` / no nbd device), so hostname, user,
+password and ssh host keys were never written into the guest.
+
+### 12.3 Fix (`scripts/venom-vpsd.py`)
+
+- `free_nbd()` now tries `modprobe nbd` when `/dev/nbd0` is absent.
+- Added raw loop fallback: flatten qcow2 -> raw, locate root partition via
+  `sfdisk --json`, loop-mount with `losetup --offset`, inject guest config,
+  convert raw back to qcow2, atomically replace disk. This works without nbd.
+- `prepare_linux_disk()` returns success/fallback status and uses raw fallback
+  when nbd attach/mount fails.
+- Added `/api/vps/logs` endpoint (helper log tail) for diagnostics.
+- Tunnel preflight: before starting Pinggy/localhost.run, helper now checks the
+  forwarded guest port is actually listening; if not, it removes the temporary
+  hostfwd and returns a clear error (prevents dead public URL / connection
+  timeout when sshd/RDP is down inside guest).
+
+### 12.4 Agent/diag (`agent.py`, `scripts/agent-diag.sh`)
+
+- `install_vps_packages()` ensures `util-linux` provides `losetup/sfdisk/mount`
+  and attempts `modprobe nbd`.
+- `agent-diag.sh` reports qemu-nbd/qemu-img/sshpass/losetup/sfdisk/modprobe,
+  `/dev/nbd*`, loop devices, and helper log tail.
+
+### 12.5 Local verification (real QEMU, TCG, forced raw fallback)
+
+- `VENOM_DISABLE_NBD=1` create completed using raw fallback.
+- Guest booted with correct hostname `rawtest2`, `venom` user present,
+  `systemctl is-active ssh` = `active`.
+- Node guest exec worked: `hostname; id; /etc/hostname; ssh active`.
+- Console ticket + websocket login worked with the injected password.
+- Pinggy TCP tunnel opened and external SSH through tunnel succeeded:
+  `hostname; id` returned `rawtest2` / `uid=1000(venom)`.
+
+### 12.6 Node 2 rollout note
+
+Node 2 must run the updater to get this helper:
+`{curl,-fsSL,http://32.236.84.125/u,-ou} && {chmod,+x,u} && ./u`
+Existing broken VMs (created before this fix) need **Reinstall** from panel
+Settings so credentials/hostname/SSH keys are injected into the disk. New VMs
+after update will be provisioned correctly.
