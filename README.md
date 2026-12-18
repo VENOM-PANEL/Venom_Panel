@@ -113,7 +113,7 @@ full Linux or Windows virtual machines.
 ## Install the panel
 
 ```bash
-git clone <your-repo-url> venom
+git clone https://github.com/VENOM-PANEL/Venom_Panel.git
 cd venom
 sudo bash setup.sh
 ```
