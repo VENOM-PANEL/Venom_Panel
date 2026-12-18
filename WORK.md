@@ -465,3 +465,17 @@ Node 2 must run the updater to get this helper:
 Existing broken VMs (created before this fix) need **Reinstall** from panel
 Settings so credentials/hostname/SSH keys are injected into the disk. New VMs
 after update will be provisioned correctly.
+
+## 13. Status page + allocation/avatar UX (2026-12-18)
+
+- Added public `/status` page (no auth) showing node online/offline, memory/disk,
+  game servers, and VPS instances with totals and maintenance/notice banner.
+- Added admin settings page `Admin -> Settings -> Status Page` to enable/disable,
+  set title, maintenance banner, and notice text.
+- Fixed server-create allocation UX: when a node has no free allocations the
+  page now shows a clear warning with a direct link to Node Allocations; when
+  allocations exist the first free allocation is auto-selected.
+- Fixed profile avatar visibility: `Avatar.User` now uses uploaded `user.avatar`
+  when present, so the avatar appears in nav/shared UI (not only profile page).
+- Verified: `/status` returns HTTP 200; PHP lint passes; frontend production
+  build passes.
