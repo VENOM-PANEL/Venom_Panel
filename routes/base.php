@@ -9,6 +9,10 @@ Route::get('/account', [Base\IndexController::class, 'index'])
     ->withoutMiddleware(RequireTwoFactorAuthentication::class)
     ->name('account');
 
+Route::get('/status', [\Pterodactyl\Http\Controllers\StatusController::class, 'index'])
+    ->withoutMiddleware(['auth', RequireTwoFactorAuthentication::class])
+    ->name('status');
+
 Route::get('/locales/locale.json', Base\LocaleController::class)
     ->withoutMiddleware(['auth', RequireTwoFactorAuthentication::class])
     ->where('namespace', '.*');

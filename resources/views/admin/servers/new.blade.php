@@ -88,6 +88,11 @@
                         <label for="pAllocation">Default Allocation</label>
                         <select id="pAllocation" name="allocation_id" class="form-control"></select>
                         <p class="small text-muted no-margin">The main allocation that will be assigned to this server.</p>
+                        <p id="pAllocationNone" class="small text-danger no-margin" style="display:none;margin-top:6px;">
+                            This node has no free allocations. Create one in
+                            <a id="pAllocationNodeLink" href="{{ route('admin.nodes') }}" target="_blank">Node &rarr; Allocations</a>,
+                            then refresh this page.
+                        </p>
                     </div>
 
                     <div class="form-group col-sm-4">

@@ -57,11 +57,22 @@ $('#pNodeId').on('change', function () {
     currentNode = $(this).val();
     $.each(Pterodactyl.nodeData, function (i, v) {
         if (v.id == currentNode) {
-            $('#pAllocation').html('').select2({
-                data: v.allocations,
-                placeholder: 'Select a Default Allocation',
+            var allocations = v.allocations || [];
+            var allocSelect = $('#pAllocation');
+            var message = $('#pAllocationNone');
+            allocSelect.html('').select2({
+                data: allocations,
+                placeholder: allocations.length ? 'Select a Default Allocation' : 'No free allocations on this node',
             });
-
+            var link = $('#pAllocationNodeLink');
+            link.attr('href', '/admin/nodes/view/' + currentNode + '/allocation');
+            if (allocations.length) {
+                allocSelect.val(allocations[0].id).trigger('change.select2');
+                message.hide();
+            } else {
+                allocSelect.val(null).trigger('change.select2');
+                message.show();
+            }
             updateAdditionalAllocations();
         }
     });
@@ -149,9 +160,10 @@ function updateAdditionalAllocations() {
     $.each(Pterodactyl.nodeData, function (i, v) {
         if (v.id == currentNode) {
             let allocations = [];
+            let source = v.allocations || [];
 
-            for (let i = 0; i < v.allocations.length; i++) {
-                const allocation = v.allocations[i];
+            for (let i = 0; i < source.length; i++) {
+                const allocation = source[i];
 
                 if (allocation.id != currentAllocation) {
                     allocations.push(allocation);
@@ -160,7 +172,7 @@ function updateAdditionalAllocations() {
 
             $('#pAllocationAdditional').html('').select2({
                 data: allocations,
-                placeholder: 'Select Additional Allocations',
+                placeholder: source.length ? 'Select Additional Allocations' : 'No free allocations available',
             });
         }
     });

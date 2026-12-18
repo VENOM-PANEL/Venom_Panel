@@ -10,10 +10,23 @@ const _Avatar = ({ variant = 'beam', ...props }: AvatarProps) => (
     <BoringAvatar colors={palette} variant={variant} {...props} />
 );
 
-const _UserAvatar = ({ variant = 'beam', ...props }: Omit<Props, 'name'>) => {
+const _UserAvatar = ({ variant = 'beam', size, className, ...props }: Omit<Props, 'name'> & { className?: string }) => {
     const uuid = useStoreState((state) => state.user.data?.uuid);
+    const avatar = useStoreState((state: any) => state.user.data?.avatar);
 
-    return <BoringAvatar colors={palette} name={uuid || 'system'} variant={variant} {...props} />;
+    if (avatar) {
+        const px = typeof size === 'number' ? `${size}px` : size || '100%';
+        return (
+            <img
+                src={avatar}
+                alt={'avatar'}
+                className={className}
+                style={{ width: px, height: px, objectFit: 'cover', borderRadius: '9999px', display: 'block' }}
+            />
+        );
+    }
+
+    return <BoringAvatar colors={palette} name={uuid || 'system'} variant={variant} size={size} {...props} />;
 };
 
 _Avatar.displayName = 'Avatar';

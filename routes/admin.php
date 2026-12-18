@@ -114,6 +114,7 @@ Route::group(['prefix' => 'settings'], function () {
     Route::get('/advanced', [Admin\Settings\AdvancedController::class, 'index'])->name('admin.settings.advanced');
     Route::get('/ai', [Admin\Settings\AiController::class, 'index'])->name('admin.settings.ai');
     Route::get('/appearance', [Admin\Settings\AppearanceController::class, 'index'])->name('admin.settings.appearance');
+    Route::get('/status', [Admin\Settings\StatusController::class, 'index'])->name('admin.settings.status');
 
     Route::post('/mail/test', [Admin\Settings\MailController::class, 'test'])->name('admin.settings.mail.test');
     Route::post('/ai/test', [Admin\Settings\AiController::class, 'test'])->name('admin.settings.ai.test');
@@ -124,6 +125,7 @@ Route::group(['prefix' => 'settings'], function () {
     Route::patch('/advanced', [Admin\Settings\AdvancedController::class, 'update']);
     Route::patch('/ai', [Admin\Settings\AiController::class, 'update']);
     Route::patch('/appearance', [Admin\Settings\AppearanceController::class, 'update']);
+    Route::post('/status', [Admin\Settings\StatusController::class, 'update']);
 });
 
 /*

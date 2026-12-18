@@ -2,7 +2,7 @@ import * as React from 'react';
 import { useState } from 'react';
 import { Link, NavLink, Route } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCogs, faLayerGroup, faPowerOff, faServer, faUserAstronaut } from '@fortawesome/free-solid-svg-icons';
+import { faCogs, faLayerGroup, faPowerOff, faServer, faSignal, faUserAstronaut } from '@fortawesome/free-solid-svg-icons';
 import { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 import { useStoreState } from 'easy-peasy';
 import { ApplicationStore } from '@/state';
@@ -134,6 +134,7 @@ export default () => {
                 <div className={'mt-7 flex w-full flex-col items-center gap-0.5'}>
                     <RailItem to={'/'} exact icon={faLayerGroup} label={'Fleet'} />
                     <RailItem to={'/vps'} icon={faServer} label={'VPS'} />
+                    <RailItem href={'/status'} icon={faSignal} label={'Status'} />
                     {rootAdmin && <RailItem href={'/admin'} icon={faCogs} label={'Admin'} />}
                 </div>
 
@@ -175,6 +176,9 @@ export default () => {
                     <NavLink to={'/vps'} className={'mobile-rail-link'} title={'VPS Deploy'}>
                         <FontAwesomeIcon icon={faServer} />
                     </NavLink>
+                    <a href={'/status'} className={'mobile-rail-link'} title={'Status'}>
+                        <FontAwesomeIcon icon={faSignal} />
+                    </a>
                     {rootAdmin && (
                         <a href={'/admin'} className={'mobile-rail-link'} title={'Admin'}>
                             <FontAwesomeIcon icon={faCogs} />
